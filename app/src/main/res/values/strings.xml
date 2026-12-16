@@ -1,6 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">MyCatPal</string>
-    <string name="home_title">Cat calorie log</string>
-    <string name="home_subtitle">Track what your cat eats, kcal by kcal.</string>
+    <string name="navigate_back">Back</string>
+
+    <!-- Units -->
+    <string name="unit_g">g</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_piece">piece</string>
+
+    <!-- Foods list -->
+    <string name="foods_title">Foods</string>
+    <string name="foods_add">Add food</string>
+    <string name="foods_empty">No foods yet. Add the first one from its package label.</string>
+    <string name="food_draft_badge">Draft</string>
+    <string name="food_energy_per_100g">%1$s kcal / 100 g</string>
+    <string name="food_energy_per_100ml">%1$s kcal / 100 ml</string>
+    <string name="food_energy_per_piece">%1$s kcal / piece</string>
+
+    <!-- Add food -->
+    <string name="add_food_title">New food</string>
+    <string name="add_food_name">Name</string>
+    <string name="add_food_brand">Brand (optional)</string>
+    <string name="add_food_unit">Unit on the label</string>
+    <string name="add_food_energy_g">kcal per 100 g</string>
+    <string name="add_food_energy_ml">kcal per 100 ml</string>
+    <string name="add_food_energy_piece">kcal per piece</string>
+    <string name="add_food_energy_hint">Leave empty to save as a draft.</string>
+    <string name="add_food_notes">Notes (optional)</string>
+    <string name="add_food_save">Save</string>
+
+    <!-- Validation -->
+    <string name="error_name_blank">Enter a name.</string>
+    <string name="error_not_a_number">Enter a number, e.g. 350 or 12.5.</string>
+    <string name="error_not_positive">Must be greater than 0.</string>
+    <string name="error_energy_too_high">%1$s or more is not accepted. Check the label.</string>
+    <string name="warning_energy_unusually_high">%1$s or more is unusually high. Is the label value correct?</string>
+    <string name="warning_energy_title">Unusually high energy</string>
+    <string name="warning_confirm">Save anyway</string>
+    <string name="warning_dismiss">Check again</string>
 </resources>

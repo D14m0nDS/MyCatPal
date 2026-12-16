@@ -1,21 +1,28 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M1 — done (emulator check by the owner and `/check` passed 2026-12-16; ticked in
-  the M1 commit).
-- **Next**: `/feature M2` (domain rules + add and list foods).
+- **Phase**: M2 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M2
+  commit). M1 done (8cdb9ba).
+- **Next**: `/feature M3` (edit, archive and delete foods).
 - **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
-  - `./gradlew spotlessApply` / `spotlessCheck`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 1 passed, 0 failed
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL
-  - `./gradlew lintDebug`: 0 errors, 3 warnings (GradleDependency: Compose BOM held back on
-    purpose; MissingApplicationIcon: icon is M12; ObsoleteLintCustomCheck: inside a library)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 1 passed, 0 failed
+  - `./gradlew spotlessCheck`: BUILD SUCCESSFUL (after `spotlessApply`)
+  - `./gradlew testDebugUnitTest`: 64 passed, 0 failed (KcalCalculator 5, FoodValidation 25,
+    DecimalInput 12, DisplayFormat 5, FoodRepository 4, AddFoodViewModel 13)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; Room schema exported to
+    `app/schemas/com.mycatpal.app.data.MyCatPalDatabase/1.json`
+  - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
+    purpose; MissingApplicationIcon: icon is M12)
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 5 passed, 0 failed
+    (FoodDaoTest 4, AppContextSmokeTest 1)
   - `./gradlew installDebug`: installed on the emulator
-  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (1 passed), `assembleDebug`,
-    `lintDebug` (same 3 warnings) all BUILD SUCCESSFUL
-- **Emulator**: owner confirmed the English title and the Bulgarian title after switching the
-  per-app language.
+  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (64 passed), `assembleDebug`,
+    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (5 passed) all BUILD SUCCESSFUL
+- **Emulator (M2)**: owner confirmed 2026-12-16: foods in g/ml/piece, 1200 kcal/100 g refused,
+  700 kcal/100 g asks to confirm, draft badge, data survives restart, fractional kcal with "." and
+  ",", Cyrillic names.
+- **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
+  in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
+  Windows layout sends characters the emulator drops.
 - **Blockers**: none.
 
 ## Environment (checked 2026-12-16)
@@ -45,6 +52,19 @@
 - 2026-12-16 Claude Code hook: PostToolUse runs `.claude/hooks/spotless-kotlin.sh` on edited
   `.kt`/`.kts` files (`spotlessApply -PspotlessIdeHook=<file>`, ~1.5 s with a warm daemon); ktlint
   violations it cannot fix are sent back to Claude (exit 2).
+- 2026-12-16 M2 dependencies (approved by the owner): Room 2.8.5 (runtime, ktx, compiler via KSP
+  2.3.15, `androidx.room` Gradle plugin for schema export), lifecycle-viewmodel-compose and
+  lifecycle-runtime-compose 2.11.1, navigation-compose 2.10.2 (string routes, no serialization
+  plugin). kotlinx-coroutines-android 1.11.0 declared explicitly so the app and coroutines-test
+  use the same version (transitive 1.9.0 broke `runTest` in androidTest).
+- 2026-12-16 Schema: Room DB `mycatpal.db` **v1** — table `food` (id, name, brand, unit TEXT
+  "G"/"ML"/"PIECE" via explicit mapping, energy_kcal REAL nullable = draft, image_path, notes,
+  archived, created_at, updated_at as epoch ms). `image_path` included now (SPEC §4) to avoid a
+  migration in M9. No destructive fallback.
+- 2026-12-16 M2 UI choices: Foods is the start screen until Today (M4); placeholder home screen
+  removed. Decimal input accepts "," or "."; display shows kcal as whole numbers and densities
+  with at most 1 decimal, no digit grouping. Energy limits live in `domain/energyLimits` and the
+  error/warning texts quote them. App icon source saved in `design/app-icon/` for M12.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -68,7 +88,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     Bulgarian shows the Bulgarian title.
   - Claude Code practice: add a PostToolUse hook running Spotless on edited `.kt` files (if fast
     enough; otherwise document why not).
-- [ ] **M2 — Domain rules + add and list foods**
+- [x] **M2 — Domain rules + add and list foods**
   - `domain/`: `FoodUnit` (G, ML, PIECE), kcal calculation, energy/amount/name validation with
     Ok / Warning / Error results (SPEC §5–6), display formatting helpers.
   - Room DB v1 with `Food` entity + DAO; schema exported to `app/schemas/`.
@@ -138,7 +158,8 @@ Daily real use can start after **M5**; from then on every schema change must mig
     unchanged.
   - Emulator: accept an estimate, then edit the target by hand.
 - [ ] **M12 — MVP finish + install on own phone**
-  - Empty/error states pass, BG translation review, app icon, release build signed with a local
+  - Empty/error states pass, BG translation review, app icon from the owner's design in
+    `design/app-icon/` (see its README: adaptive + monochrome layers), release build signed with a local
     keystore (kept out of git), install on the owner's phone.
   - Tests: full suite; manual smoke checklist written here.
 
@@ -153,3 +174,8 @@ Daily real use can start after **M5**; from then on every schema change must mig
   and placeholder home screen (EN/BG), `locales_config`, Spotless/ktlint, JVM + instrumented smoke
   tests, `.gitattributes`, Spotless PostToolUse hook. All checks green; owner verified on the
   emulator (EN + BG title); `/check` passed.
+- 2026-12-16 — M2 implemented: domain (FoodUnit, kcal math, validation with limits, decimal
+  input parser, display formatting), Room v1 `food` table + DAO + repository, Foods list and Add
+  food screens with Navigation Compose, EN/BG strings; owner's app icon saved to
+  `design/app-icon/`. All checks green; owner verified on the emulator (incl. Cyrillic input via
+  Gboard); `/check` passed.

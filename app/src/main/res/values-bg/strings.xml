@@ -1,5 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_title">Дневник на калориите на котката</string>
-    <string name="home_subtitle">Следете какво яде котката ви, калория по калория.</string>
+    <string name="navigate_back">Назад</string>
+
+    <!-- Units -->
+    <string name="unit_g">г</string>
+    <string name="unit_ml">мл</string>
+    <string name="unit_piece">брой</string>
+
+    <!-- Foods list -->
+    <string name="foods_title">Храни</string>
+    <string name="foods_add">Добави храна</string>
+    <string name="foods_empty">Все още няма храни. Добавете първата от етикета на опаковката.</string>
+    <string name="food_draft_badge">Чернова</string>
+    <string name="food_energy_per_100g">%1$s ккал / 100 г</string>
+    <string name="food_energy_per_100ml">%1$s ккал / 100 мл</string>
+    <string name="food_energy_per_piece">%1$s ккал / брой</string>
+
+    <!-- Add food -->
+    <string name="add_food_title">Нова храна</string>
+    <string name="add_food_name">Име</string>
+    <string name="add_food_brand">Марка (по избор)</string>
+    <string name="add_food_unit">Мерна единица от етикета</string>
+    <string name="add_food_energy_g">ккал на 100 г</string>
+    <string name="add_food_energy_ml">ккал на 100 мл</string>
+    <string name="add_food_energy_piece">ккал на брой</string>
+    <string name="add_food_energy_hint">Оставете празно, за да запазите като чернова.</string>
+    <string name="add_food_notes">Бележки (по избор)</string>
+    <string name="add_food_save">Запази</string>
+
+    <!-- Validation -->
+    <string name="error_name_blank">Въведете име.</string>
+    <string name="error_not_a_number">Въведете число, напр. 350 или 12,5.</string>
+    <string name="error_not_positive">Трябва да е повече от 0.</string>
+    <string name="error_energy_too_high">%1$s или повече не се приема. Проверете етикета.</string>
+    <string name="warning_energy_unusually_high">%1$s или повече е необичайно много. Вярна ли е стойността от етикета?</string>
+    <string name="warning_energy_title">Необичайно висока енергия</string>
+    <string name="warning_confirm">Запази въпреки това</string>
+    <string name="warning_dismiss">Ще проверя</string>
 </resources>
