@@ -1,17 +1,28 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: Stage 3 (milestone plan) — approved by the owner 2026-12-16. M1 not started.
-- **Next**: start M1 in a fresh Claude Code session (so `.claude/settings*.json`,
-  including `JAVA_HOME`, are loaded): `/feature M1`.
-- **Build / tests**: no Gradle project exists yet; nothing to run.
+- **Phase**: M1 — done (emulator check by the owner and `/check` passed 2026-12-16; ticked in
+  the M1 commit).
+- **Next**: `/feature M2` (domain rules + add and list foods).
+- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
+  - `./gradlew spotlessApply` / `spotlessCheck`: BUILD SUCCESSFUL
+  - `./gradlew testDebugUnitTest`: 1 passed, 0 failed
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL
+  - `./gradlew lintDebug`: 0 errors, 3 warnings (GradleDependency: Compose BOM held back on
+    purpose; MissingApplicationIcon: icon is M12; ObsoleteLintCustomCheck: inside a library)
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 1 passed, 0 failed
+  - `./gradlew installDebug`: installed on the emulator
+  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (1 passed), `assembleDebug`,
+    `lintDebug` (same 3 warnings) all BUILD SUCCESSFUL
+- **Emulator**: owner confirmed the English title and the Bulgarian title after switching the
+  per-app language.
 - **Blockers**: none.
 
 ## Environment (checked 2026-12-16)
 - Android Studio installed; bundled JDK 25 at `C:\Program Files\Android\Android Studio\jbr`.
 - System `java` on PATH is Java 8 and `JAVA_HOME` is unset; Claude's shell gets `JAVA_HOME` from
   `.claude/settings.local.json` (machine-specific, not committed).
-- Android SDK: platform 37, build-tools 36.0.0; emulator AVD `Medium_Phone_API_37.0`.
+- Android SDK: platform 37.0 only (no 37.1), build-tools 36.0.0; emulator AVD `Medium_Phone_API_37.0`.
 - `adb` is not on PATH (`%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`).
 
 ## Decisions
@@ -23,6 +34,17 @@
   MVP; UI English + Bulgarian; log date selectable (no future dates); no leftover helper, no
   weight history.
 - 2026-12-16 Stage 2: package `com.mycatpal.app`, minSdk 33, target/compile 37, Spotless + ktlint.
+- 2026-12-16 M1 toolchain: Gradle 9.9.4, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, Spotless
+  8.12.0 + ktlint 1.8.0 (android_studio style, PascalCase allowed for `@Composable`). Compose BOM
+  held at 2026.09.00 (Compose 1.12): BOM 2026.11.01+ (Compose 1.13) needs compileSdk 37.1, which
+  is not installed. Upgrade after installing SDK platform 37.1+ via Android Studio.
+- 2026-12-16 M1 dependencies (all named in AGENTS.md project facts): activity-compose (needed for
+  `setContent`), Compose ui/material3/tooling, JUnit 4, coroutines-test, androidx.test runner +
+  ext-junit. No `INTERNET` permission; cloud backup and device transfer excluded via
+  `data_extraction_rules.xml`.
+- 2026-12-16 Claude Code hook: PostToolUse runs `.claude/hooks/spotless-kotlin.sh` on edited
+  `.kt`/`.kts` files (`spotlessApply -PspotlessIdeHook=<file>`, ~1.5 s with a warm daemon); ktlint
+  violations it cannot fix are sent back to Claude (exit 2).
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -32,7 +54,7 @@ is true.
 
 Daily real use can start after **M5**; from then on every schema change must migrate real data.
 
-- [ ] **M1 — Buildable skeleton + test infrastructure**
+- [x] **M1 — Buildable skeleton + test infrastructure**
   - Gradle wrapper (version that runs on JDK 25), version catalog `gradle/libs.versions.toml`,
     single `app` module, package `com.mycatpal.app`, minSdk 33 / target 37.
   - Compose + Material 3 theme, one placeholder screen showing the app name; `locales_config`
@@ -127,3 +149,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   `.claude/rules/` (aiimport, room, tests, ui), 5 skills (progress, feature, room-migration,
   ai-contract, check), `.gitignore`. Hooks and subagents deferred until code exists.
 - 2026-12-16 — Stage 3: MVP milestone plan M1–M12 written above; approved by the owner.
+- 2026-12-16 — M1 implemented: Gradle wrapper + version catalog, `app` module, Compose M3 theme
+  and placeholder home screen (EN/BG), `locales_config`, Spotless/ktlint, JVM + instrumented smoke
+  tests, `.gitattributes`, Spotless PostToolUse hook. All checks green; owner verified on the
+  emulator (EN + BG title); `/check` passed.

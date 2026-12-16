@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MyCatPal</string>
+    <string name="home_title">Cat calorie log</string>
+    <string name="home_subtitle">Track what your cat eats, kcal by kcal.</string>
+</resources>

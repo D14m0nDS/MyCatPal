@@ -38,5 +38,19 @@
       "PowerShell(git push -f:*)",
       "PowerShell(git reset --hard:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/spotless-kotlin.sh\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Дневник на калориите на котката</string>
+    <string name="home_subtitle">Следете какво яде котката ви, калория по калория.</string>
+</resources>
