@@ -17,6 +17,8 @@ abstract class MyCatPalDatabase : RoomDatabase() {
 
     abstract fun catProfileDao(): CatProfileDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         private const val NAME = "mycatpal.db"
 

@@ -8,12 +8,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.mycatpal.app.backup.BackupRoute
 import com.mycatpal.app.foods.FoodEditorRoute
 import com.mycatpal.app.foods.FoodEditorViewModel
 import com.mycatpal.app.foods.FoodsRoute
 import com.mycatpal.app.history.HistoryRoute
 import com.mycatpal.app.logging.MealEditorRoute
 import com.mycatpal.app.logging.MealEditorViewModel
+import com.mycatpal.app.logging.TodayLinks
 import com.mycatpal.app.logging.TodayRoute
 import com.mycatpal.app.profile.ProfileRoute
 import java.time.LocalDate
@@ -27,6 +29,7 @@ private object Routes {
     const val EDIT_FOOD = "foods/edit/{${FoodEditorViewModel.FOOD_ID_ARG}}"
     const val PROFILE = "profile"
     const val HISTORY = "history"
+    const val BACKUP = "backup"
 
     fun addMeal(date: LocalDate) = "meals/add/$date"
 
@@ -52,15 +55,21 @@ fun AppNavHost() {
             TodayRoute(
                 onAddMeal = { navController.navigate(Routes.addMeal(it)) },
                 onOpenEntry = { navController.navigate(Routes.editMeal(it)) },
-                onOpenFoods = { navController.navigate(Routes.FOODS) },
-                onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                links = TodayLinks(
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenFoods = { navController.navigate(Routes.FOODS) },
+                    onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                ),
                 requestedDate = requested?.let(LocalDate::parse),
                 onRequestedDateShown = { entry.savedStateHandle[REQUESTED_DATE_KEY] = null }
             )
         }
         composable(Routes.PROFILE) {
             ProfileRoute(onDone = backToToday)
+        }
+        composable(Routes.BACKUP) {
+            BackupRoute(onBack = backToToday)
         }
         composable(Routes.HISTORY) {
             HistoryRoute(

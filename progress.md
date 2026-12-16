@@ -1,27 +1,38 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M7 — done (owner verified on the emulator, `/check` passed); not committed yet.
-  M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done
-  (4d23cca), M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub `origin/main`
-  (D14m0nDS/MyCatPal) up to 6915da2.
-- **Next**: commit M7, then `/feature M8` (backup export/import).
-- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, after M7):
+- **Phase**: M8 done (backup export/import), not yet committed. M7 done (8bd967f), M6 done
+  (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done
+  (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to 8bd967f.
+- **Next**: commit M8, then start M9 (packaging images).
+- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, M8):
   - `./gradlew spotlessApply`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 220 passed, 0 failed (M6's 206 + DaySummary 4,
-    MealRepository +2, HistoryViewModel 6, TodayViewModel +2)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3)
+  - `./gradlew testDebugUnitTest`: 246 passed, 0 failed (M7's 220 + BackupJsonTest 17,
+    BackupViewModelTest 9)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3, no 4.json)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
-    purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 27 passed, 0 failed
-    (FoodDaoTest 9, MealEntryDaoTest 10, CatProfileDaoTest 3, MigrationTest 4, AppContextSmokeTest 1)
-  - `./gradlew installDebug`: installed; Today (three top-bar buttons fit in BG) and the empty
-    History screen render
-  - `/check` after the owner's emulator check: `spotlessCheck` BUILD SUCCESSFUL, unit tests 220/0,
-    `assembleDebug` and `lintDebug` same as above, `connectedDebugAndroidTest` 27 passed, 0 failed
-    (wiped the emulator app data again)
-- **Unverified**: a real v2 → v3 upgrade on the device (covered by
-  `MigrationTest`). The midnight rollover on Today is covered only by `TodayViewModelTest`.
+    purpose; MissingApplicationIcon: icon is M12). Two new `UseKtx` warnings on `Uri.parse` are
+    suppressed with a reason (core-ktx is only transitive).
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 32 passed, 0 failed (M7's 27 +
+    BackupDaoTest 5); wiped the emulator app data
+  - `./gradlew installDebug`, then by hand on the emulator: overflow menu → Backup; export of the
+    empty database wrote `Download/mycatpal-backup-2026-12-16.json`; a pushed file with an invalid
+    meal amount was refused ("Meal no. 2 … Nothing was changed."); a valid pushed sample (profile,
+    2 foods, 3 meals) showed the confirmation with counts, and after Replace, Today showed the
+    imported meals and target.
+  - `/check` (2026-12-17) after the owner's emulator check: `spotlessCheck` first failed on
+    `TextDocuments.kt` (line endings only, after a shell edit), fixed with `spotlessApply`. The
+    review found that an entry whose amount × density overflows to Infinity passed the stored-kcal
+    check with any finite `energy_kcal`; fixed (`expected.isFinite()`) with a new case in
+    `BackupJsonTest`, seen failing first. Then: `spotlessCheck` BUILD SUCCESSFUL, unit tests 246/0,
+    `assembleDebug` BUILD SUCCESSFUL, `lintDebug` same 2 warnings, `connectedDebugAndroidTest`
+    32 passed, 0 failed (wiped the emulator app data again).
+- **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`). The midnight
+  rollover on Today is covered only by `TodayViewModelTest`.
+- **Known limitation** (found in M8 `/check`, not fixed): the meal editor accepts any finite
+  amount, so an absurd amount (~300 digits) gives an infinite kcal that is saved; a backup holding
+  such an entry is refused on import. Candidate for M12's empty/error-state pass (an upper amount
+  limit would need a SPEC change).
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -126,6 +137,28 @@
   differently from Today at a .5 boundary. Tapping a day passes its ISO date back to Today through
   Today's back-stack saved state; Today shows it (a future date falls back to today). Opened from
   a "History" button on Today's top bar.
+- 2026-12-16 M8 dependencies (approved by the owner): `kotlinx-serialization-json` 1.13.0 (same
+  version as the core pin) and the Kotlin serialization compiler plugin 2.5.0 (same as Kotlin),
+  for the backup JSON (SPEC §3.7) and later the AI import contracts.
+- 2026-12-16 **Backup JSON contract** `mycatpal.backup` **v1** (M8, `backup/BackupDto.kt`): object
+  `{schema, version, exported_at, profile, foods, entries}`; every key required (optional values
+  are explicit `null`), unknown keys refused, numbers and booleans must not be quoted, no NaN.
+  `profile`: null or `{name, birth_date, weight_kg, neutered yes|no|unknown, activity_level
+  low|normal|high, notes, daily_target_kcal, target_source manual|ai_estimate, updated_at}`.
+  `foods[]`: `{id, name, brand, unit g|ml|piece, energy_kcal (null = draft), notes, archived,
+  created_at, updated_at}`. `entries[]`: `{id, local_date ISO, food_id (null or an id in foods),
+  food_name, energy_density, unit, amount, energy_kcal, created_at, updated_at}`. Times are epoch
+  ms. Images are never included (`image_path` becomes null on import). Import checks schema, then
+  version, then types, then the same domain validators (energy errors refuse, warnings pass;
+  no future dates; unique positive ids; entry kcal must match amount × density); the first problem
+  is reported with its 1-based position and nothing is changed.
+- 2026-12-16 M8 import replaces everything in one Room transaction (`BackupDao.replaceAll`:
+  delete entries, foods, profile; insert with the file's ids), so a failure mid-way (e.g. an FK
+  error) leaves the old data. The Backup screen opens from an overflow (⋮) menu on Today (SPEC says
+  "in settings"; there is no settings screen yet and the top bar is full). Export uses
+  `CreateDocument("application/json")` with `mycatpal-backup-<date>.json`; import uses
+  `OpenDocument` (JSON, text and octet-stream, as file managers label .json differently), reads at
+  most 20 MiB, then shows a confirmation with export date and counts before replacing.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -193,7 +226,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Past days with entries, total and target status; tap opens that day on Today.
   - Tests: per-day aggregation query, ordering, ViewModel test.
   - Emulator: several days appear with correct totals; tapping navigates.
-- [ ] **M8 — Backup export/import**
+- [x] **M8 — Backup export/import**
   - Versioned backup JSON (`mycatpal.backup` v1: profile, foods, entries; no images) via system
     file picker; import validates everything with the same domain rules and replaces all data in
     one transaction after confirmation.
@@ -260,3 +293,8 @@ Daily real use can start after **M5**; from then on every schema change must mig
   status), tap opens the day on Today; per-day summaries in domain, dated-kcal DAO query; domain,
   repository, DAO and ViewModel tests. All checks green; owner verified on the emulator; `/check`
   passed.
+- 2026-12-16 — M8 implemented: backup JSON contract `mycatpal.backup` v1 (strict parser, domain
+  validation, mappers), `BackupDao` snapshot and replace-all transaction, Backup screen from a new
+  overflow menu on Today with system file pickers and a replace confirmation; parser, ViewModel
+  and DAO tests. Checks green; export, refused invalid import and valid import tried on the
+  emulator. Owner verified on the emulator; `/check` passed (one parser fix, see status).

@@ -133,4 +133,30 @@
     </plurals>
     <string name="history_remaining">%1$s kcal left</string>
     <string name="history_over">%1$s kcal over target</string>
+
+    <!-- Backup -->
+    <string name="today_more">More options</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_export_text">Save the cat profile, foods and meals to a file you choose.</string>
+    <string name="backup_export">Export to file</string>
+    <string name="backup_import_text">Load a backup file. It replaces all data in the app.</string>
+    <string name="backup_import">Import from file</string>
+    <string name="backup_images_note">Packaging images are not included in backups.</string>
+    <plurals name="backup_food_count">
+        <item quantity="one">%d food</item>
+        <item quantity="other">%d foods</item>
+    </plurals>
+    <string name="backup_exported">Backup saved: %1$s, %2$s.</string>
+    <string name="backup_imported">Backup imported: %1$s, %2$s.</string>
+    <string name="backup_confirm_title">Replace all data?</string>
+    <string name="backup_confirm_text">The backup from %1$s contains %2$s, %3$s and the cat profile. Everything currently in the app will be deleted and replaced. This cannot be undone.</string>
+    <string name="backup_confirm_text_no_profile">The backup from %1$s contains %2$s and %3$s, without a cat profile. Everything currently in the app, including the cat profile, will be deleted and replaced. This cannot be undone.</string>
+    <string name="backup_confirm">Replace</string>
+    <string name="backup_error_read">The file could not be read. Nothing was changed.</string>
+    <string name="backup_error_write">The backup could not be saved.</string>
+    <string name="backup_error_not_backup">This file is not a MyCatPal backup. Nothing was changed.</string>
+    <string name="backup_error_version">This backup format version is not supported. Nothing was changed.</string>
+    <string name="backup_error_profile">The cat profile in the file is invalid. Nothing was changed.</string>
+    <string name="backup_error_food">Food no. %1$d in the file is invalid. Nothing was changed.</string>
+    <string name="backup_error_entry">Meal no. %1$d in the file is invalid. Nothing was changed.</string>
 </resources>

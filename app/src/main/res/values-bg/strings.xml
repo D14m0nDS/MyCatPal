@@ -131,4 +131,30 @@
     </plurals>
     <string name="history_remaining">Остават %1$s ккал</string>
     <string name="history_over">%1$s ккал над целта</string>
+
+    <!-- Backup -->
+    <string name="today_more">Още опции</string>
+    <string name="backup_title">Резервно копие</string>
+    <string name="backup_export_text">Запази профила на котката, храните и храненията във файл по твой избор.</string>
+    <string name="backup_export">Експортирай във файл</string>
+    <string name="backup_import_text">Зареди файл с резервно копие. Той заменя всички данни в приложението.</string>
+    <string name="backup_import">Импортирай от файл</string>
+    <string name="backup_images_note">Снимките на опаковките не се включват в резервното копие.</string>
+    <plurals name="backup_food_count">
+        <item quantity="one">%d храна</item>
+        <item quantity="other">%d храни</item>
+    </plurals>
+    <string name="backup_exported">Резервното копие е запазено: %1$s, %2$s.</string>
+    <string name="backup_imported">Резервното копие е импортирано: %1$s, %2$s.</string>
+    <string name="backup_confirm_title">Да се заменят ли всички данни?</string>
+    <string name="backup_confirm_text">Резервното копие от %1$s съдържа %2$s, %3$s и профила на котката. Всичко, което е в приложението сега, ще бъде изтрито и заменено. Това не може да се отмени.</string>
+    <string name="backup_confirm_text_no_profile">Резервното копие от %1$s съдържа %2$s и %3$s, без профил на котката. Всичко, което е в приложението сега, включително профилът на котката, ще бъде изтрито и заменено. Това не може да се отмени.</string>
+    <string name="backup_confirm">Замени</string>
+    <string name="backup_error_read">Файлът не може да бъде прочетен. Нищо не е променено.</string>
+    <string name="backup_error_write">Резервното копие не може да бъде запазено.</string>
+    <string name="backup_error_not_backup">Този файл не е резервно копие на MyCatPal. Нищо не е променено.</string>
+    <string name="backup_error_version">Тази версия на формата за резервно копие не се поддържа. Нищо не е променено.</string>
+    <string name="backup_error_profile">Профилът на котката във файла е невалиден. Нищо не е променено.</string>
+    <string name="backup_error_food">Храна № %1$d във файла е невалидна. Нищо не е променено.</string>
+    <string name="backup_error_entry">Хранене № %1$d във файла е невалидно. Нищо не е променено.</string>
 </resources>

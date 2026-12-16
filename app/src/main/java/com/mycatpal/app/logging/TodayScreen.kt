@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +28,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,9 +58,7 @@ import java.time.LocalDate
 fun TodayRoute(
     onAddMeal: (LocalDate) -> Unit,
     onOpenEntry: (Long) -> Unit,
-    onOpenFoods: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onOpenHistory: () -> Unit,
+    links: TodayLinks,
     /** A day picked in History; shown once, then [onRequestedDateShown] clears the request. */
     requestedDate: LocalDate?,
     onRequestedDateShown: () -> Unit,
@@ -78,11 +81,17 @@ fun TodayRoute(
         onNextDay = viewModel::onNextDay,
         onAddMeal = { onAddMeal(state.date) },
         onOpenEntry = onOpenEntry,
-        onOpenFoods = onOpenFoods,
-        onOpenProfile = onOpenProfile,
-        onOpenHistory = onOpenHistory
+        links = links
     )
 }
+
+/** Today's links to the other screens. */
+data class TodayLinks(
+    val onOpenHistory: () -> Unit = {},
+    val onOpenFoods: () -> Unit = {},
+    val onOpenProfile: () -> Unit = {},
+    val onOpenBackup: () -> Unit = {}
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,9 +101,7 @@ fun TodayScreen(
     onNextDay: () -> Unit,
     onAddMeal: () -> Unit,
     onOpenEntry: (Long) -> Unit,
-    onOpenFoods: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onOpenHistory: () -> Unit,
+    links: TodayLinks,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -102,11 +109,7 @@ fun TodayScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    TextButton(onClick = onOpenHistory) { Text(stringResource(R.string.today_history)) }
-                    TextButton(onClick = onOpenFoods) { Text(stringResource(R.string.foods_title)) }
-                    TextButton(onClick = onOpenProfile) { Text(stringResource(R.string.today_profile)) }
-                }
+                actions = { TopBarActions(links) }
             )
         },
         floatingActionButton = {
@@ -143,6 +146,31 @@ fun TodayScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TopBarActions(links: TodayLinks) {
+    TextButton(onClick = links.onOpenHistory) { Text(stringResource(R.string.today_history)) }
+    TextButton(onClick = links.onOpenFoods) { Text(stringResource(R.string.foods_title)) }
+    TextButton(onClick = links.onOpenProfile) { Text(stringResource(R.string.today_profile)) }
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.today_more)
+            )
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.backup_title)) },
+                onClick = {
+                    menuOpen = false
+                    links.onOpenBackup()
+                }
+            )
         }
     }
 }
@@ -272,9 +300,7 @@ private fun TodayScreenPreview() {
             onNextDay = {},
             onAddMeal = {},
             onOpenEntry = {},
-            onOpenFoods = {},
-            onOpenProfile = {},
-            onOpenHistory = {}
+            links = TodayLinks()
         )
     }
 }
