@@ -53,3 +53,24 @@ class DecimalInputTest {
         assertNull(parseDecimalInput("1e3"))
     }
 }
+
+class DecimalInputTextTest {
+    @Test
+    fun `whole numbers have no fraction`() = assertEquals("85", decimalInputText(85.0))
+
+    @Test
+    fun `keeps every stored fraction digit`() = assertEquals("0.25", decimalInputText(0.25))
+
+    @Test
+    fun `large values are plain digits`() = assertEquals("1000", decimalInputText(1000.0))
+
+    @Test
+    fun `uses the given separator`() = assertEquals("85,5", decimalInputText(85.5, separator = ','))
+
+    @Test
+    fun `round-trips through the parser`() {
+        listOf(0.1, 3.0, 12.5, 85.25, 999.9).forEach { value ->
+            assertEquals(value, parseDecimalInput(decimalInputText(value, separator = ','))!!, 0.0)
+        }
+    }
+}

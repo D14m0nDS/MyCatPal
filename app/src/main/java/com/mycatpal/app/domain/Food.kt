@@ -13,8 +13,8 @@ data class Food(
     val isDraft: Boolean get() = energyKcal == null
 }
 
-/** Input for creating a food; validated by the caller with the `domain` validators. */
-data class NewFood(
+/** The user-editable fields of a food; validated by the caller with the `domain` validators. */
+data class FoodInput(
     val name: String,
     val brand: String?,
     val unit: FoodUnit,

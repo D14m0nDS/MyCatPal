@@ -1,25 +1,24 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M2 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M2
-  commit). M1 done (8cdb9ba).
-- **Next**: `/feature M3` (edit, archive and delete foods).
+- **Phase**: M3 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M3
+  commit). M2 done (7f70970), M1 done (8cdb9ba).
+- **Next**: `/feature M4` (log a meal + Today screen; first schema change v1 → v2 with migration).
 - **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
-  - `./gradlew spotlessCheck`: BUILD SUCCESSFUL (after `spotlessApply`)
-  - `./gradlew testDebugUnitTest`: 64 passed, 0 failed (KcalCalculator 5, FoodValidation 25,
-    DecimalInput 12, DisplayFormat 5, FoodRepository 4, AddFoodViewModel 13)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; Room schema exported to
-    `app/schemas/com.mycatpal.app.data.MyCatPalDatabase/1.json`
+  - `./gradlew spotlessCheck`: BUILD SUCCESSFUL
+  - `./gradlew testDebugUnitTest`: 87 passed, 0 failed (KcalCalculator 5, FoodValidation 25,
+    DecimalInput 12, DecimalInputText 5, DisplayFormat 5, FoodRepository 7,
+    FoodEditorViewModel 27, FoodsViewModel 1)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v1)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
     purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 5 passed, 0 failed
-    (FoodDaoTest 4, AppContextSmokeTest 1)
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 9 passed, 0 failed
+    (FoodDaoTest 8, AppContextSmokeTest 1)
   - `./gradlew installDebug`: installed on the emulator
-  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (64 passed), `assembleDebug`,
-    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (5 passed) all BUILD SUCCESSFUL
-- **Emulator (M2)**: owner confirmed 2026-12-16: foods in g/ml/piece, 1200 kcal/100 g refused,
-  700 kcal/100 g asks to confirm, draft badge, data survives restart, fractional kcal with "." and
-  ",", Cyrillic names.
+  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (87 passed), `assembleDebug`,
+    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (9 passed) all BUILD SUCCESSFUL
+- **Emulator (M3)**: owner confirmed 2026-12-16: completing a draft, archive and restore, delete
+  with confirmation.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -65,6 +64,12 @@
   removed. Decimal input accepts "," or "."; display shows kcal as whole numbers and densities
   with at most 1 decimal, no digit grouping. Energy limits live in `domain/energyLimits` and the
   error/warning texts quote them. App icon source saved in `design/app-icon/` for M12.
+- 2026-12-16 M3: no schema change (DB stays v1); DAO gained `observeFoods(includeArchived)`,
+  `getById`, `updateDetails` (keeps image, archived flag, createdAt), `setArchived`, `delete`.
+  Add and edit share one editor screen/ViewModel (`FoodEditorViewModel`, nav arg `foodId`).
+  Archive/restore act immediately and close the editor (reversible, no dialog); delete needs
+  confirmation. Delete is always allowed until meal entries exist; the "never logged" guard
+  (SPEC §3) is M5 work. Editing shows stored energy exactly (`decimalInputText`, no rounding).
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -98,7 +103,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     add-food ViewModel test.
   - Emulator: add foods in g, ml and piece; 1200 kcal/100 g is refused, 700 kcal/100 g asks to
     confirm; food without kcal shows as draft; data survives app restart.
-- [ ] **M3 — Edit, archive and delete foods**
+- [x] **M3 — Edit, archive and delete foods**
   - Edit food (incl. completing a draft and correcting the unit, no conversion), archive /
     unarchive, "show archived" toggle, delete with confirmation.
   - Tests: ViewModel tests for edit/archive; DAO test for archived filtering.
@@ -179,3 +184,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   food screens with Navigation Compose, EN/BG strings; owner's app icon saved to
   `design/app-icon/`. All checks green; owner verified on the emulator (incl. Cyrillic input via
   Gboard); `/check` passed.
+- 2026-12-16 — M3 implemented: food editor for add + edit (complete a draft, correct the unit
+  without conversion), archive/restore, "Show archived" filter chip with archived badge, delete
+  with confirmation; DAO/repository/ViewModel tests. All checks green; owner verified on the
+  emulator; `/check` passed.

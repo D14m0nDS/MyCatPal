@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +46,7 @@ class FoodDaoTest {
             food("Treats", unit = "PIECE", energy = 2.5).copy(brand = "Brand", notes = "Note")
         )
 
-        val stored = dao.observeActive().first().single()
+        val stored = dao.observeFoods(includeArchived = false).first().single()
         assertEquals(id, stored.id)
         assertEquals("Treats", stored.name)
         assertEquals("Brand", stored.brand)
@@ -58,7 +59,7 @@ class FoodDaoTest {
     fun `draft food keeps null energy`() = runTest {
         dao.insert(food("Draft", energy = null))
 
-        assertNull(dao.observeActive().first().single().energyKcal)
+        assertNull(dao.observeFoods(includeArchived = false).first().single().energyKcal)
     }
 
     @Test
@@ -67,14 +68,69 @@ class FoodDaoTest {
         dao.insert(food("Alpha"))
         dao.insert(food("Gamma"))
 
-        assertEquals(listOf("Alpha", "beta", "Gamma"), dao.observeActive().first().map { it.name })
+        assertEquals(
+            listOf("Alpha", "beta", "Gamma"),
+            dao.observeFoods(includeArchived = false).first().map {
+                it.name
+            }
+        )
     }
 
     @Test
-    fun `archived foods are not active`() = runTest {
+    fun `archived foods are hidden unless included`() = runTest {
         dao.insert(food("Visible"))
         dao.insert(food("Hidden", archived = true))
 
-        assertEquals(listOf("Visible"), dao.observeActive().first().map { it.name })
+        assertEquals(listOf("Visible"), dao.observeFoods(includeArchived = false).first().map { it.name })
+        assertEquals(listOf("Hidden", "Visible"), dao.observeFoods(includeArchived = true).first().map { it.name })
+    }
+
+    @Test
+    fun `getById returns the food or null`() = runTest {
+        val id = dao.insert(food("Found"))
+
+        assertEquals("Found", dao.getById(id)?.name)
+        assertNull(dao.getById(id + 100))
+    }
+
+    @Test
+    fun `updateDetails changes editable fields and keeps the rest`() = runTest {
+        val id = dao.insert(food("Draft", energy = null).copy(imagePath = "img.jpg", archived = true))
+
+        dao.updateDetails(id, "Done", "Brand", "ML", 70.0, "Note", updatedAt = 5L)
+
+        val stored = dao.getById(id)!!
+        assertEquals("Done", stored.name)
+        assertEquals("Brand", stored.brand)
+        assertEquals("ML", stored.unit)
+        assertEquals(70.0, stored.energyKcal!!, 0.0)
+        assertEquals("Note", stored.notes)
+        assertEquals(5L, stored.updatedAt)
+        assertEquals(1L, stored.createdAt)
+        assertEquals("img.jpg", stored.imagePath)
+        assertTrue(stored.archived)
+    }
+
+    @Test
+    fun `setArchived archives and restores`() = runTest {
+        val id = dao.insert(food("Food"))
+
+        dao.setArchived(id, archived = true, updatedAt = 7L)
+        assertTrue(dao.observeFoods(includeArchived = false).first().isEmpty())
+        assertEquals(7L, dao.getById(id)!!.updatedAt)
+
+        dao.setArchived(id, archived = false, updatedAt = 8L)
+        assertEquals(listOf("Food"), dao.observeFoods(includeArchived = false).first().map { it.name })
+    }
+
+    @Test
+    fun `delete removes only that food`() = runTest {
+        val gone = dao.insert(food("Gone"))
+        dao.insert(food("Kept"))
+
+        dao.delete(gone)
+
+        assertNull(dao.getById(gone))
+        assertEquals(listOf("Kept"), dao.observeFoods(includeArchived = true).first().map { it.name })
     }
 }

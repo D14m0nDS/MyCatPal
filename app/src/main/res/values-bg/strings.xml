@@ -10,7 +10,9 @@
     <!-- Foods list -->
     <string name="foods_title">Храни</string>
     <string name="foods_add">Добави храна</string>
-    <string name="foods_empty">Все още няма храни. Добавете първата от етикета на опаковката.</string>
+    <string name="foods_empty">Няма храни за показване. Добавете храна от етикета на опаковката.</string>
+    <string name="foods_show_archived">Покажи архивираните</string>
+    <string name="food_archived_badge">Архивирана</string>
     <string name="food_draft_badge">Чернова</string>
     <string name="food_energy_per_100g">%1$s ккал / 100 г</string>
     <string name="food_energy_per_100ml">%1$s ккал / 100 мл</string>
@@ -27,6 +29,17 @@
     <string name="add_food_energy_hint">Оставете празно, за да запазите като чернова.</string>
     <string name="add_food_notes">Бележки (по избор)</string>
     <string name="add_food_save">Запази</string>
+
+    <!-- Edit food -->
+    <string name="edit_food_title">Редакция на храна</string>
+    <string name="edit_food_unit_hint">Смяната на мерната единица не преизчислява калориите. Въведете стойността от етикета за новата единица.</string>
+    <string name="food_archived_notice">Тази храна е архивирана: остава в старите записи, но не може да се избира за нови хранения.</string>
+    <string name="food_archive">Архивирай</string>
+    <string name="food_unarchive">Върни от архива</string>
+    <string name="food_delete">Изтрий</string>
+    <string name="delete_food_title">Да се изтрие ли храната?</string>
+    <string name="delete_food_text">„%1$s“ ще бъде изтрита завинаги.</string>
+    <string name="dialog_cancel">Отказ</string>
 
     <!-- Validation -->
     <string name="error_name_blank">Въведете име.</string>

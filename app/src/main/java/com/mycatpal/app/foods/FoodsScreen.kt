@@ -1,13 +1,17 @@
 package com.mycatpal.app.foods
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,17 +37,44 @@ import com.mycatpal.app.ui.energyDensityText
 import com.mycatpal.app.ui.theme.MyCatPalTheme
 
 @Composable
-fun FoodsRoute(onAddFood: () -> Unit, viewModel: FoodsViewModel = viewModel(factory = FoodsViewModel.Factory)) {
+fun FoodsRoute(
+    onAddFood: () -> Unit,
+    onOpenFood: (Long) -> Unit,
+    viewModel: FoodsViewModel = viewModel(factory = FoodsViewModel.Factory)
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    FoodsScreen(state = state, onAddFood = onAddFood)
+    FoodsScreen(
+        state = state,
+        onAddFood = onAddFood,
+        onOpenFood = onOpenFood,
+        onShowArchivedChange = viewModel::onShowArchivedChange
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FoodsScreen(state: FoodsUiState, onAddFood: () -> Unit, modifier: Modifier = Modifier) {
+fun FoodsScreen(
+    state: FoodsUiState,
+    onAddFood: () -> Unit,
+    onOpenFood: (Long) -> Unit,
+    onShowArchivedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.foods_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.foods_title)) },
+                actions = {
+                    FilterChip(
+                        selected = state.showArchived,
+                        onClick = { onShowArchivedChange(!state.showArchived) },
+                        label = { Text(stringResource(R.string.foods_show_archived)) },
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                }
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddFood) { Text(stringResource(R.string.foods_add)) }
         }
@@ -71,7 +103,7 @@ fun FoodsScreen(state: FoodsUiState, onAddFood: () -> Unit, modifier: Modifier =
                     .padding(innerPadding)
             ) {
                 items(state.foods, key = Food::id) { food ->
-                    FoodRow(food)
+                    FoodRow(food, onClick = { onOpenFood(food.id) })
                     HorizontalDivider()
                 }
             }
@@ -80,7 +112,7 @@ fun FoodsScreen(state: FoodsUiState, onAddFood: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun FoodRow(food: Food) {
+private fun FoodRow(food: Food, onClick: () -> Unit) {
     val energy = food.energyKcal
     ListItem(
         headlineContent = { Text(food.name) },
@@ -88,19 +120,29 @@ private fun FoodRow(food: Food) {
             val details = listOfNotNull(food.brand, energy?.let { energyDensityText(food.unit, it) })
             if (details.isNotEmpty()) Text(details.joinToString(" · "))
         },
-        trailingContent = if (energy == null) {
-            { DraftBadge() }
+        trailingContent = if (food.isDraft || food.archived) {
+            {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (food.isDraft) {
+                        Badge(R.string.food_draft_badge, MaterialTheme.colorScheme.tertiaryContainer)
+                    }
+                    if (food.archived) {
+                        Badge(R.string.food_archived_badge, MaterialTheme.colorScheme.surfaceVariant)
+                    }
+                }
+            }
         } else {
             null
-        }
+        },
+        modifier = Modifier.clickable(onClick = onClick)
     )
 }
 
 @Composable
-private fun DraftBadge() {
-    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
+private fun Badge(textRes: Int, color: Color) {
+    Surface(color = color, shape = MaterialTheme.shapes.small) {
         Text(
-            text = stringResource(R.string.food_draft_badge),
+            text = stringResource(textRes),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
@@ -115,12 +157,15 @@ private fun FoodsScreenPreview() {
             state = FoodsUiState(
                 foods = listOf(
                     Food(1, "Wet food chicken", "Brand", FoodUnit.G, 85.0, null, archived = false),
-                    Food(2, "Cat milk", null, FoodUnit.ML, 70.0, null, archived = false),
+                    Food(2, "Cat milk", null, FoodUnit.ML, 70.0, null, archived = true),
                     Food(3, "Treats", null, FoodUnit.PIECE, null, null, archived = false)
                 ),
+                showArchived = true,
                 isLoading = false
             ),
-            onAddFood = {}
+            onAddFood = {},
+            onOpenFood = {},
+            onShowArchivedChange = {}
         )
     }
 }

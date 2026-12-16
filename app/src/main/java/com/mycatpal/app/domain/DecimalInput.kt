@@ -12,3 +12,12 @@ fun parseDecimalInput(text: String): Double? {
     if (!decimalInput.matches(trimmed)) return null
     return trimmed.replace(',', '.').toDouble()
 }
+
+/**
+ * Text for editing a stored value: exact (no rounding, unlike display formatting), no grouping,
+ * no exponent, no trailing zeros. Accepted by [parseDecimalInput] for non-negative values.
+ */
+fun decimalInputText(value: Double, separator: Char = '.'): String {
+    require(value.isFinite()) { "Cannot edit non-finite value $value" }
+    return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', separator)
+}
