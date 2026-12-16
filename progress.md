@@ -1,24 +1,28 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M3 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M3
-  commit). M2 done (7f70970), M1 done (8cdb9ba).
-- **Next**: `/feature M4` (log a meal + Today screen; first schema change v1 → v2 with migration).
+- **Phase**: M4 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M4
+  commit). M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
+- **Next**: `/feature M5` (edit/delete entries, delete guard for logged foods, faster picking).
 - **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
   - `./gradlew spotlessCheck`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 87 passed, 0 failed (KcalCalculator 5, FoodValidation 25,
-    DecimalInput 12, DecimalInputText 5, DisplayFormat 5, FoodRepository 7,
-    FoodEditorViewModel 27, FoodsViewModel 1)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v1)
+  - `./gradlew testDebugUnitTest`: 116 passed, 0 failed (domain 63: KcalCalculator 5,
+    FoodValidation 25, DecimalInput 12, DecimalInputText 5, DisplayFormat 5, MealSnapshot 6,
+    LogDate 3, DailyTotal 2; FoodRepository 7, MealRepository 2, FoodEditorViewModel 27,
+    FoodsViewModel 1, AddMealViewModel 11, TodayViewModel 5)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; schema v2 exported (`app/schemas/.../2.json`)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
     purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 9 passed, 0 failed
-    (FoodDaoTest 8, AppContextSmokeTest 1)
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 15 passed, 0 failed
+    (FoodDaoTest 8, MealEntryDaoTest 4, MigrationTest 2, AppContextSmokeTest 1)
   - `./gradlew installDebug`: installed on the emulator
-  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (87 passed), `assembleDebug`,
-    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (9 passed) all BUILD SUCCESSFUL
-- **Emulator (M3)**: owner confirmed 2026-12-16: completing a draft, archive and restore, delete
-  with confirmation.
+  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (116 passed), `assembleDebug`,
+    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (15 passed) all BUILD SUCCESSFUL
+- **Emulator (M4)**: owner confirmed 2026-12-16: meals in g/ml/piece with live kcal and correct
+  total; a meal logged for yesterday shows only on the previous day; future dates blocked.
+- **Unverified**: a real on-device upgrade from a v1 install with
+  data was not exercised (the emulator DB was empty, see Environment); the 1 → 2 migration is
+  covered by `MigrationTest` on the emulator.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -30,6 +34,8 @@
   `.claude/settings.local.json` (machine-specific, not committed).
 - Android SDK: platform 37.0 only (no 37.1), build-tools 36.0.0; emulator AVD `Medium_Phone_API_37.0`.
 - `adb` is not on PATH (`%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`).
+- `connectedDebugAndroidTest` uninstalls the app after the run, which wipes the emulator's app
+  data (foods, meals). Re-enter test data after running it, or run it before manual checks.
 
 ## Decisions
 - 2026-12-16 Stage 1: product spec agreed and written to `SPEC.md`. App name MyCatPal (repo was
@@ -70,6 +76,21 @@
   Archive/restore act immediately and close the editor (reversible, no dialog); delete needs
   confirmation. Delete is always allowed until meal entries exist; the "never logged" guard
   (SPEC §3) is M5 work. Editing shows stored energy exactly (`decimalInputText`, no rounding).
+- 2026-12-16 Schema v1 → v2 (M4): new table `meal_entry` (id, local_date TEXT ISO yyyy-MM-dd,
+  food_id INTEGER nullable FK → food(id) ON DELETE SET NULL, food_name_snapshot,
+  energy_density_snapshot REAL, unit_snapshot TEXT, amount REAL, energy_kcal REAL, created_at,
+  updated_at) with indices on local_date and food_id. `food` unchanged. Explicit `MIGRATION_1_2`
+  (SQL copied from the exported 2.json), registered via `ALL_MIGRATIONS`; tested with
+  `MigrationTestHelper` (data kept, schema validated, Room opens it, food delete keeps entries).
+- 2026-12-16 M4 dependencies: `androidx.room:room-testing` 2.8.5 (androidTest only, approved by
+  the owner). `kotlinx-serialization-core` 1.13.0 declared explicitly (already in the stack via
+  navigation at 1.7.3): room-testing needs serialization-json 1.8.1, and AGP pins the androidTest
+  classpath to the app's 1.7.3, which broke `MigrationTestHelper` (AbstractMethodError).
+- 2026-12-16 M4 UI: Today is the start screen (date bar with previous/next day, next disabled on
+  today; total card; entries in logging order); Foods opens from a top-bar button and has a back
+  arrow. Add meal: dropdown picker of loggable foods (alphabetical; recency + search are M5),
+  amount labelled and suffixed with the food's unit, live kcal, date button with a date picker
+  that blocks future dates (also validated on save). Entries are not tappable yet (edit is M5).
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -108,7 +129,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     unarchive, "show archived" toggle, delete with confirmation.
   - Tests: ViewModel tests for edit/archive; DAO test for archived filtering.
   - Emulator: complete a draft, archive and restore a food, delete one.
-- [ ] **M4 — Log a meal + Today screen**
+- [x] **M4 — Log a meal + Today screen**
   - `MealEntry` entity with snapshots; DB v1 → v2 with migration and `MigrationTestHelper` test
     (use the `room-migration` skill).
   - Add meal: food picker (no drafts/archived), amount labelled with the food's unit, live kcal,
@@ -188,3 +209,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   without conversion), archive/restore, "Show archived" filter chip with archived badge, delete
   with confirmation; DAO/repository/ViewModel tests. All checks green; owner verified on the
   emulator; `/check` passed.
+- 2026-12-16 — M4 implemented: `MealEntry` with snapshots, DB v1 → v2 migration + migration
+  tests, meal DAO/repository, Today screen (date navigation, entries, total) and Add meal screen
+  (picker, unit-labelled amount, live kcal, date picker without future dates); domain, repository
+  and ViewModel tests. All checks green; owner verified on the emulator; `/check` passed.

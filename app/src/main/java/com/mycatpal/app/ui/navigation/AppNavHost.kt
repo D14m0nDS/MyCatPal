@@ -9,23 +9,45 @@ import androidx.navigation.navArgument
 import com.mycatpal.app.foods.FoodEditorRoute
 import com.mycatpal.app.foods.FoodEditorViewModel
 import com.mycatpal.app.foods.FoodsRoute
+import com.mycatpal.app.logging.AddMealRoute
+import com.mycatpal.app.logging.AddMealViewModel
+import com.mycatpal.app.logging.TodayRoute
+import java.time.LocalDate
 
 private object Routes {
+    const val TODAY = "today"
+    const val ADD_MEAL = "meals/add/{${AddMealViewModel.DATE_ARG}}"
     const val FOODS = "foods"
     const val ADD_FOOD = "foods/add"
     const val EDIT_FOOD = "foods/edit/{${FoodEditorViewModel.FOOD_ID_ARG}}"
 
+    fun addMeal(date: LocalDate) = "meals/add/$date"
+
     fun editFood(id: Long) = "foods/edit/$id"
 }
 
-/** App navigation. Foods is the start screen until Today arrives in M4. */
+/** App navigation; Today is the start screen (SPEC §3). */
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
     val backToFoods: () -> Unit = { navController.popBackStack(Routes.FOODS, inclusive = false) }
-    NavHost(navController = navController, startDestination = Routes.FOODS) {
+    val backToToday: () -> Unit = { navController.popBackStack(Routes.TODAY, inclusive = false) }
+    NavHost(navController = navController, startDestination = Routes.TODAY) {
+        composable(Routes.TODAY) {
+            TodayRoute(
+                onAddMeal = { navController.navigate(Routes.addMeal(it)) },
+                onOpenFoods = { navController.navigate(Routes.FOODS) }
+            )
+        }
+        composable(
+            Routes.ADD_MEAL,
+            arguments = listOf(navArgument(AddMealViewModel.DATE_ARG) { type = NavType.StringType })
+        ) {
+            AddMealRoute(onDone = backToToday)
+        }
         composable(Routes.FOODS) {
             FoodsRoute(
+                onBack = backToToday,
                 onAddFood = { navController.navigate(Routes.ADD_FOOD) },
                 onOpenFood = { navController.navigate(Routes.editFood(it)) }
             )

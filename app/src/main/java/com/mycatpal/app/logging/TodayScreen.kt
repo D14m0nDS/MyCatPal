@@ -1,0 +1,220 @@
+package com.mycatpal.app.logging
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mycatpal.app.R
+import com.mycatpal.app.domain.FoodUnit
+import com.mycatpal.app.domain.MealEntry
+import com.mycatpal.app.domain.formatDecimal
+import com.mycatpal.app.domain.formatKcal
+import com.mycatpal.app.ui.currentLocale
+import com.mycatpal.app.ui.mediumDateText
+import com.mycatpal.app.ui.theme.MyCatPalTheme
+import com.mycatpal.app.ui.unitLabel
+import java.time.LocalDate
+
+@Composable
+fun TodayRoute(
+    onAddMeal: (LocalDate) -> Unit,
+    onOpenFoods: () -> Unit,
+    viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TodayScreen(
+        state = state,
+        onPreviousDay = viewModel::onPreviousDay,
+        onNextDay = viewModel::onNextDay,
+        onAddMeal = { onAddMeal(state.date) },
+        onOpenFoods = onOpenFoods
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(
+    state: TodayUiState,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onAddMeal: () -> Unit,
+    onOpenFoods: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = { TextButton(onClick = onOpenFoods) { Text(stringResource(R.string.foods_title)) } }
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = onAddMeal) { Text(stringResource(R.string.today_add_meal)) }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            DateBar(state, onPreviousDay, onNextDay)
+            TotalCard(state.totalKcal)
+            when {
+                state.isLoading -> Unit
+
+                state.entries.isEmpty() -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.today_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                else -> LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+                    items(state.entries, key = MealEntry::id) { entry ->
+                        EntryRow(entry)
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateBar(state: TodayUiState, onPreviousDay: () -> Unit, onNextDay: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+    ) {
+        IconButton(onClick = onPreviousDay) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_left),
+                contentDescription = stringResource(R.string.today_previous_day)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            val relative = when {
+                state.isToday -> stringResource(R.string.today_today)
+                state.isYesterday -> stringResource(R.string.today_yesterday)
+                else -> null
+            }
+            Text(relative ?: mediumDateText(state.date), style = MaterialTheme.typography.titleMedium)
+            if (relative != null) {
+                Text(
+                    text = mediumDateText(state.date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        IconButton(onClick = onNextDay, enabled = !state.isToday) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = stringResource(R.string.today_next_day)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TotalCard(totalKcal: Double) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(stringResource(R.string.today_total), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.kcal_value, formatKcal(totalKcal, currentLocale())),
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(entry: MealEntry) {
+    val locale = currentLocale()
+    ListItem(
+        headlineContent = { Text(entry.foodName) },
+        supportingContent = {
+            Text(stringResource(R.string.amount_with_unit, formatDecimal(entry.amount, locale), unitLabel(entry.unit)))
+        },
+        trailingContent = {
+            Text(
+                text = stringResource(R.string.kcal_value, formatKcal(entry.energyKcal, locale)),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TodayScreenPreview() {
+    val date = LocalDate.of(2026, 12, 16)
+    MyCatPalTheme {
+        TodayScreen(
+            state = TodayUiState(
+                date = date,
+                isToday = true,
+                entries = listOf(
+                    MealEntry(1, date, 1, "Wet food chicken", 85.0, FoodUnit.G, 50.0, 42.5),
+                    MealEntry(2, date, 2, "Cat milk", 70.0, FoodUnit.ML, 25.0, 17.5),
+                    MealEntry(3, date, 3, "Treats", 2.5, FoodUnit.PIECE, 3.0, 7.5)
+                ),
+                totalKcal = 67.5,
+                isLoading = false
+            ),
+            onPreviousDay = {},
+            onNextDay = {},
+            onAddMeal = {},
+            onOpenFoods = {}
+        )
+    }
+}

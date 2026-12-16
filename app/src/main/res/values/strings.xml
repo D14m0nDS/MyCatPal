@@ -2,6 +2,26 @@
 <resources>
     <string name="app_name" translatable="false">MyCatPal</string>
     <string name="navigate_back">Back</string>
+    <string name="dialog_ok">OK</string>
+    <string name="kcal_value">%1$s kcal</string>
+    <string name="amount_with_unit" translatable="false">%1$s %2$s</string>
+
+    <!-- Today -->
+    <string name="today_today">Today</string>
+    <string name="today_yesterday">Yesterday</string>
+    <string name="today_previous_day">Previous day</string>
+    <string name="today_next_day">Next day</string>
+    <string name="today_total">Total</string>
+    <string name="today_empty">No meals logged on this day.</string>
+    <string name="today_add_meal">Add meal</string>
+
+    <!-- Add meal -->
+    <string name="add_meal_title">Log a meal</string>
+    <string name="add_meal_food">Food</string>
+    <string name="add_meal_no_foods">No foods ready to log. First add a food with its kcal value in Foods.</string>
+    <string name="add_meal_amount">Amount</string>
+    <string name="add_meal_amount_in_unit">Amount (%1$s)</string>
+    <string name="add_meal_date">Date</string>
 
     <!-- Units -->
     <string name="unit_g">g</string>
@@ -46,6 +66,8 @@
     <string name="error_name_blank">Enter a name.</string>
     <string name="error_not_a_number">Enter a number, e.g. 350 or 12.5.</string>
     <string name="error_not_positive">Must be greater than 0.</string>
+    <string name="error_future_date">Meals cannot be logged for a future date.</string>
+    <string name="error_food_required">Pick a food.</string>
     <string name="error_energy_too_high">%1$s or more is not accepted. Check the label.</string>
     <string name="warning_energy_unusually_high">%1$s or more is unusually high. Is the label value correct?</string>
     <string name="warning_energy_title">Unusually high energy</string>

@@ -46,6 +46,10 @@ fun validationMessage(issue: ValidationIssue, unit: FoodUnit): String = when (is
 
     ValidationIssue.NOT_POSITIVE -> stringResource(R.string.error_not_positive)
 
+    ValidationIssue.FUTURE_DATE -> stringResource(R.string.error_future_date)
+
+    ValidationIssue.FOOD_REQUIRED -> stringResource(R.string.error_food_required)
+
     ValidationIssue.ENERGY_TOO_HIGH -> {
         val rejectAt = checkNotNull(energyLimits(unit).rejectAt) { "No energy reject limit for $unit" }
         stringResource(R.string.error_energy_too_high, energyDensityText(unit, rejectAt))

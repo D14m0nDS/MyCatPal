@@ -9,7 +9,13 @@ enum class ValidationIssue {
     NOT_FINITE,
     NOT_POSITIVE,
     ENERGY_TOO_HIGH,
-    ENERGY_UNUSUALLY_HIGH
+    ENERGY_UNUSUALLY_HIGH,
+
+    /** A meal date after today. */
+    FUTURE_DATE,
+
+    /** No food picked for a meal. */
+    FOOD_REQUIRED
 }
 
 sealed interface ValidationResult {

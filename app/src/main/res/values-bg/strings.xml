@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navigate_back">Назад</string>
+    <string name="dialog_ok">ОК</string>
+    <string name="kcal_value">%1$s ккал</string>
+
+    <!-- Today -->
+    <string name="today_today">Днес</string>
+    <string name="today_yesterday">Вчера</string>
+    <string name="today_previous_day">Предишен ден</string>
+    <string name="today_next_day">Следващ ден</string>
+    <string name="today_total">Общо</string>
+    <string name="today_empty">Няма записани хранения за този ден.</string>
+    <string name="today_add_meal">Добави хранене</string>
+
+    <!-- Add meal -->
+    <string name="add_meal_title">Ново хранене</string>
+    <string name="add_meal_food">Храна</string>
+    <string name="add_meal_no_foods">Няма храни за записване. Първо добавете храна с калории в „Храни“.</string>
+    <string name="add_meal_amount">Количество</string>
+    <string name="add_meal_amount_in_unit">Количество (%1$s)</string>
+    <string name="add_meal_date">Дата</string>
 
     <!-- Units -->
     <string name="unit_g">г</string>
@@ -45,6 +64,8 @@
     <string name="error_name_blank">Въведете име.</string>
     <string name="error_not_a_number">Въведете число, напр. 350 или 12,5.</string>
     <string name="error_not_positive">Трябва да е повече от 0.</string>
+    <string name="error_future_date">Не може да се записва хранене за бъдеща дата.</string>
+    <string name="error_food_required">Изберете храна.</string>
     <string name="error_energy_too_high">%1$s или повече не се приема. Проверете етикета.</string>
     <string name="warning_energy_unusually_high">%1$s или повече е необичайно много. Вярна ли е стойността от етикета?</string>
     <string name="warning_energy_title">Необичайно висока енергия</string>
