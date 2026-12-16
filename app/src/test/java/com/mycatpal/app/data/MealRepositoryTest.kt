@@ -31,6 +31,30 @@ class MealRepositoryTest {
     }
 
     @Test
+    fun `day summaries total each day newest first`() = runTest {
+        repository.addEntry(food, amount = 4.0, date = date.minusDays(2))
+        repository.addEntry(food, amount = 1.0, date = date)
+        repository.addEntry(food, amount = 2.0, date = date)
+
+        val days = repository.observeDaySummaries().first()
+
+        assertEquals(listOf(date, date.minusDays(2)), days.map { it.date })
+        assertEquals(7.5, days[0].totalKcal, 1e-9)
+        assertEquals(2, days[0].entryCount)
+        assertEquals(10.0, days[1].totalKcal, 1e-9)
+    }
+
+    @Test
+    fun `a day's summary total equals the total Today shows`() = runTest {
+        val ml = Food(4, "Milk", null, FoodUnit.ML, energyKcal = 70.3, notes = null, archived = false)
+        listOf(13.7, 0.3, 21.9, 5.5).forEach { repository.addEntry(ml, amount = it, date = date) }
+
+        val todayTotal = repository.observeEntries(date).first().sumOf { it.energyKcal }
+
+        assertEquals(todayTotal, repository.observeDaySummaries().first().single().totalKcal, 0.0)
+    }
+
+    @Test
     fun `observes the entries of one date as domain objects`() = runTest {
         repository.addEntry(food, amount = 1.0, date = date.minusDays(1))
         repository.addEntry(food, amount = 2.0, date = date)

@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,12 +55,22 @@ fun TodayRoute(
     onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenHistory: () -> Unit,
+    /** A day picked in History; shown once, then [onRequestedDateShown] clears the request. */
+    requestedDate: LocalDate?,
+    onRequestedDateShown: () -> Unit,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose {}
+    }
+    LaunchedEffect(requestedDate) {
+        if (requestedDate != null) {
+            viewModel.onSelectDate(requestedDate)
+            onRequestedDateShown()
+        }
     }
     TodayScreen(
         state = state,
@@ -68,7 +79,8 @@ fun TodayRoute(
         onAddMeal = { onAddMeal(state.date) },
         onOpenEntry = onOpenEntry,
         onOpenFoods = onOpenFoods,
-        onOpenProfile = onOpenProfile
+        onOpenProfile = onOpenProfile,
+        onOpenHistory = onOpenHistory
     )
 }
 
@@ -82,6 +94,7 @@ fun TodayScreen(
     onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -90,6 +103,7 @@ fun TodayScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    TextButton(onClick = onOpenHistory) { Text(stringResource(R.string.today_history)) }
                     TextButton(onClick = onOpenFoods) { Text(stringResource(R.string.foods_title)) }
                     TextButton(onClick = onOpenProfile) { Text(stringResource(R.string.today_profile)) }
                 }
@@ -259,7 +273,8 @@ private fun TodayScreenPreview() {
             onAddMeal = {},
             onOpenEntry = {},
             onOpenFoods = {},
-            onOpenProfile = {}
+            onOpenProfile = {},
+            onOpenHistory = {}
         )
     }
 }

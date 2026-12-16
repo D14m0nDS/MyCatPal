@@ -1,25 +1,27 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M6 — done (owner verified on the emulator, `/check` passed); not committed yet.
-  M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
-- **Next**: commit M6, then `/feature M7` (History).
-- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, after M6):
+- **Phase**: M7 — done (owner verified on the emulator, `/check` passed); not committed yet.
+  M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done
+  (4d23cca), M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub `origin/main`
+  (D14m0nDS/MyCatPal) up to 6915da2.
+- **Next**: commit M7, then `/feature M8` (backup export/import).
+- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, after M7):
   - `./gradlew spotlessApply`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 206 passed, 0 failed (M5's 163 + ProfileValidation 9,
-    TargetSource 6, TargetStatus 5, ProfileRepository 6, ProfileViewModel 12, TodayViewModel +5)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; schema v3 exported (`app/schemas/.../3.json`)
+  - `./gradlew testDebugUnitTest`: 220 passed, 0 failed (M6's 206 + DaySummary 4,
+    MealRepository +2, HistoryViewModel 6, TodayViewModel +2)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
     purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 25 passed, 0 failed
-    (FoodDaoTest 9, MealEntryDaoTest 8, CatProfileDaoTest 3, MigrationTest 4, AppContextSmokeTest 1)
-  - `./gradlew installDebug`: installed; app starts, Today and the profile screen render (BG)
-  - `/check` after the owner's emulator check: `spotlessCheck` BUILD SUCCESSFUL, unit tests 206/0,
-    `assembleDebug` and `lintDebug` same as above, `connectedDebugAndroidTest` 25 passed, 0 failed
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 27 passed, 0 failed
+    (FoodDaoTest 9, MealEntryDaoTest 10, CatProfileDaoTest 3, MigrationTest 4, AppContextSmokeTest 1)
+  - `./gradlew installDebug`: installed; Today (three top-bar buttons fit in BG) and the empty
+    History screen render
+  - `/check` after the owner's emulator check: `spotlessCheck` BUILD SUCCESSFUL, unit tests 220/0,
+    `assembleDebug` and `lintDebug` same as above, `connectedDebugAndroidTest` 27 passed, 0 failed
     (wiped the emulator app data again)
-- **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`; the emulator
-  app was reinstalled fresh at v3). The midnight rollover on Today is
-  covered only by `TodayViewModelTest`.
+- **Unverified**: a real v2 → v3 upgrade on the device (covered by
+  `MigrationTest`). The midnight rollover on Today is covered only by `TodayViewModelTest`.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -117,6 +119,13 @@
   has a target. The status compares whole kcal (half up, like the display), so it never shows
   "over by 0". It uses the profile's current target for any selected day; targets are not stored
   per day.
+- 2026-12-16 M7 History: lists every day with entries (today included), newest first, with total,
+  entry count (plural) and remaining/over against the current target. Totals are summed in Kotlin
+  with `dailyTotalKcal` over entries read in Today's order (`observeDatedKcal`, a two-column
+  projection, no schema change), not with SQL `SUM`, whose different float summation could round
+  differently from Today at a .5 boundary. Tapping a day passes its ISO date back to Today through
+  Today's back-stack saved state; Today shows it (a future date falls back to today). Opened from
+  a "History" button on Today's top bar.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -180,7 +189,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Tests: profile/target validation, remaining/over computation, migration test, profile
     ViewModel test.
   - Emulator: set and clear the target and watch Today change; profile survives restart.
-- [ ] **M7 — History**
+- [x] **M7 — History**
   - Past days with entries, total and target status; tap opens that day on Today.
   - Tests: per-day aggregation query, ordering, ViewModel test.
   - Emulator: several days appear with correct totals; tapping navigates.
@@ -247,3 +256,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   screen with optional daily target and its source, Today shows target and remaining/over;
   domain, repository, ViewModel, DAO and migration tests. All checks green; owner verified on the
   emulator; `/check` passed.
+- 2026-12-16 — M7 implemented: History screen (days with entries, totals, entry count, target
+  status), tap opens the day on Today; per-day summaries in domain, dated-kcal DAO query; domain,
+  repository, DAO and ViewModel tests. All checks green; owner verified on the emulator; `/check`
+  passed.

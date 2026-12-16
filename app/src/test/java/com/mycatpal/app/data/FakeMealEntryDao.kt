@@ -17,6 +17,14 @@ class FakeMealEntryDao : MealEntryDao {
         all.filter { it.localDate == localDate }.sortedWith(compareBy(MealEntryEntity::createdAt, MealEntryEntity::id))
     }
 
+    override fun observeDatedKcal(): Flow<List<DatedKcalRow>> = entries.map { all ->
+        all.sortedWith(
+            compareByDescending(MealEntryEntity::localDate)
+                .thenBy(MealEntryEntity::createdAt)
+                .thenBy(MealEntryEntity::id)
+        ).map { DatedKcalRow(it.localDate, it.energyKcal) }
+    }
+
     override suspend fun getById(id: Long): MealEntryEntity? = entries.value.find { it.id == id }
 
     override fun observeRecentFoodIds(): Flow<List<Long>> = entries.map { all ->

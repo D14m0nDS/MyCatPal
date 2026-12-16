@@ -122,4 +122,15 @@
     <string name="profile_target_source_ai">Source: AI estimate</string>
     <string name="profile_save">Save</string>
     <string name="error_birth_date_future">The birth date cannot be in the future.</string>
+
+    <!-- History -->
+    <string name="today_history">History</string>
+    <string name="history_title">History</string>
+    <string name="history_empty">No meals logged yet.</string>
+    <plurals name="history_meal_count">
+        <item quantity="one">%d meal</item>
+        <item quantity="other">%d meals</item>
+    </plurals>
+    <string name="history_remaining">%1$s kcal left</string>
+    <string name="history_over">%1$s kcal over target</string>
 </resources>

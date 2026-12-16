@@ -120,4 +120,15 @@
     <string name="profile_target_source_ai">Източник: оценка от AI</string>
     <string name="profile_save">Запази</string>
     <string name="error_birth_date_future">Датата на раждане не може да е в бъдещето.</string>
+
+    <!-- History -->
+    <string name="today_history">История</string>
+    <string name="history_title">История</string>
+    <string name="history_empty">Още няма записани хранения.</string>
+    <plurals name="history_meal_count">
+        <item quantity="one">%d хранене</item>
+        <item quantity="other">%d хранения</item>
+    </plurals>
+    <string name="history_remaining">Остават %1$s ккал</string>
+    <string name="history_over">%1$s ккал над целта</string>
 </resources>

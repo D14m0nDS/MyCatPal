@@ -67,6 +67,39 @@ class MealEntryDaoTest {
     }
 
     @Test
+    fun `dated kcal lists every entry newest date first and in logging order within a day`() = runTest {
+        dao.insert(entry("2026-12-15", createdAt = 5, kcal = 1.0))
+        dao.insert(entry("2026-12-16", createdAt = 30, kcal = 3.0))
+        dao.insert(entry("2026-12-02", createdAt = 1, kcal = 9.0))
+        dao.insert(entry("2026-12-16", createdAt = 10, kcal = 2.0))
+        dao.insert(entry("2026-12-15", createdAt = 4, kcal = 0.5))
+
+        val rows = dao.observeDatedKcal().first()
+
+        assertEquals(
+            listOf(
+                DatedKcalRow("2026-12-16", 2.0),
+                DatedKcalRow("2026-12-16", 3.0),
+                DatedKcalRow("2026-12-15", 0.5),
+                DatedKcalRow("2026-12-15", 1.0),
+                DatedKcalRow("2026-12-02", 9.0)
+            ),
+            rows
+        )
+    }
+
+    @Test
+    fun `dated kcal follows deletions and date moves`() = runTest {
+        val first = dao.insert(entry("2026-12-15", createdAt = 1, kcal = 1.0))
+        val second = dao.insert(entry("2026-12-16", createdAt = 2, kcal = 2.0))
+
+        dao.delete(first)
+        dao.updateAmount(second, localDate = "2026-12-14", amount = 1.0, energyKcal = 4.0, updatedAt = 3)
+
+        assertEquals(listOf(DatedKcalRow("2026-12-14", 4.0)), dao.observeDatedKcal().first())
+    }
+
+    @Test
     fun `entries of a date are in logging order`() = runTest {
         dao.insert(entry("2026-12-16", createdAt = 30, kcal = 3.0))
         dao.insert(entry("2026-12-16", createdAt = 10, kcal = 1.0))

@@ -11,6 +11,13 @@ interface MealEntryDao {
     @Query("SELECT * FROM meal_entry WHERE local_date = :localDate ORDER BY created_at, id")
     fun observeByDate(localDate: String): Flow<List<MealEntryEntity>>
 
+    /**
+     * Date and kcal of every entry, newest date first and, within a day, in the same order as
+     * [observeByDate], so per-day totals are summed exactly as Today sums them.
+     */
+    @Query("SELECT local_date, energy_kcal FROM meal_entry ORDER BY local_date DESC, created_at, id")
+    fun observeDatedKcal(): Flow<List<DatedKcalRow>>
+
     @Query("SELECT * FROM meal_entry WHERE id = :id")
     suspend fun getById(id: Long): MealEntryEntity?
 

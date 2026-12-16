@@ -67,6 +67,12 @@ class TodayViewModel(
 
     fun onNextDay() = selectedDate.update { date -> if (date < today()) date.plusDays(1) else date }
 
+    /** Shows [date] (e.g. a day picked in History); a future date shows today instead. */
+    fun onSelectDate(date: LocalDate) {
+        val now = today()
+        selectedDate.value = if (date > now) now else date
+    }
+
     /**
      * Call when the screen becomes visible. If the day changed while the app stayed alive, a
      * screen that was showing today follows to the new today instead of staying on yesterday.

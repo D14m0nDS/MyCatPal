@@ -1,6 +1,8 @@
 package com.mycatpal.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -9,6 +11,7 @@ import androidx.navigation.navArgument
 import com.mycatpal.app.foods.FoodEditorRoute
 import com.mycatpal.app.foods.FoodEditorViewModel
 import com.mycatpal.app.foods.FoodsRoute
+import com.mycatpal.app.history.HistoryRoute
 import com.mycatpal.app.logging.MealEditorRoute
 import com.mycatpal.app.logging.MealEditorViewModel
 import com.mycatpal.app.logging.TodayRoute
@@ -23,6 +26,7 @@ private object Routes {
     const val ADD_FOOD = "foods/add"
     const val EDIT_FOOD = "foods/edit/{${FoodEditorViewModel.FOOD_ID_ARG}}"
     const val PROFILE = "profile"
+    const val HISTORY = "history"
 
     fun addMeal(date: LocalDate) = "meals/add/$date"
 
@@ -31,6 +35,9 @@ private object Routes {
     fun editFood(id: Long) = "foods/edit/$id"
 }
 
+/** Key in Today's saved state for a day picked in History (ISO `yyyy-MM-dd`). */
+private const val REQUESTED_DATE_KEY = "requestedDate"
+
 /** App navigation; Today is the start screen (SPEC §3). */
 @Composable
 fun AppNavHost() {
@@ -38,16 +45,31 @@ fun AppNavHost() {
     val backToFoods: () -> Unit = { navController.popBackStack(Routes.FOODS, inclusive = false) }
     val backToToday: () -> Unit = { navController.popBackStack(Routes.TODAY, inclusive = false) }
     NavHost(navController = navController, startDestination = Routes.TODAY) {
-        composable(Routes.TODAY) {
+        composable(Routes.TODAY) { entry ->
+            // A day picked in History arrives as an ISO date in Today's saved state.
+            val requested by entry.savedStateHandle.getStateFlow<String?>(REQUESTED_DATE_KEY, null)
+                .collectAsStateWithLifecycle()
             TodayRoute(
                 onAddMeal = { navController.navigate(Routes.addMeal(it)) },
                 onOpenEntry = { navController.navigate(Routes.editMeal(it)) },
                 onOpenFoods = { navController.navigate(Routes.FOODS) },
-                onOpenProfile = { navController.navigate(Routes.PROFILE) }
+                onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                requestedDate = requested?.let(LocalDate::parse),
+                onRequestedDateShown = { entry.savedStateHandle[REQUESTED_DATE_KEY] = null }
             )
         }
         composable(Routes.PROFILE) {
             ProfileRoute(onDone = backToToday)
+        }
+        composable(Routes.HISTORY) {
+            HistoryRoute(
+                onBack = backToToday,
+                onOpenDay = { date ->
+                    navController.getBackStackEntry(Routes.TODAY).savedStateHandle[REQUESTED_DATE_KEY] = date.toString()
+                    backToToday()
+                }
+            )
         }
         composable(
             Routes.ADD_MEAL,

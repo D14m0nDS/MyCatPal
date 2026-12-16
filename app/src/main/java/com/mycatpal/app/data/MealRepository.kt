@@ -1,8 +1,11 @@
 package com.mycatpal.app.data
 
+import com.mycatpal.app.domain.DatedKcal
+import com.mycatpal.app.domain.DaySummary
 import com.mycatpal.app.domain.Food
 import com.mycatpal.app.domain.MealEntry
 import com.mycatpal.app.domain.amountEditKcal
+import com.mycatpal.app.domain.daySummaries
 import com.mycatpal.app.domain.mealSnapshot
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +14,11 @@ import kotlinx.coroutines.flow.map
 class MealRepository(private val dao: MealEntryDao, private val clock: () -> Long = System::currentTimeMillis) {
     fun observeEntries(date: LocalDate): Flow<List<MealEntry>> =
         dao.observeByDate(date.toString()).map { entries -> entries.map { it.toDomain() } }
+
+    /** Every day with entries, newest first, with totals summed exactly as for [observeEntries]. */
+    fun observeDaySummaries(): Flow<List<DaySummary>> = dao.observeDatedKcal().map { rows ->
+        daySummaries(rows.map { DatedKcal(LocalDate.parse(it.localDate), it.energyKcal) })
+    }
 
     /** Ids of foods used in entries, most recently logged first (for the meal picker). */
     fun observeRecentFoodIds(): Flow<List<Long>> = dao.observeRecentFoodIds()

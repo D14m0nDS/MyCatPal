@@ -140,6 +140,29 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `selecting a day from history shows that day`() = runTest {
+        repository.addEntry(wetFood, amount = 100.0, date = today.minusDays(10))
+        val viewModel = viewModel()
+
+        viewModel.onSelectDate(today.minusDays(10))
+
+        val state = viewModel.uiState.value
+        assertEquals(today.minusDays(10), state.date)
+        assertFalse(state.isToday)
+        assertEquals(85.0, state.totalKcal, 1e-9)
+    }
+
+    @Test
+    fun `selecting a future day shows today`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onPreviousDay()
+
+        viewModel.onSelectDate(today.plusDays(2))
+
+        assertEquals(today, viewModel.uiState.value.date)
+    }
+
+    @Test
     fun `without a target there is no target status`() = runTest {
         repository.addEntry(wetFood, amount = 50.0, date = today)
 
