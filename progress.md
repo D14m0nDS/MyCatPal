@@ -1,28 +1,30 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M4 — done (owner's emulator check and `/check` passed 2026-12-16; ticked in the M4
-  commit). M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
-- **Next**: `/feature M5` (edit/delete entries, delete guard for logged foods, faster picking).
+- **Phase**: M5 — done (owner verified on the emulator, `/check` passed); not committed yet.
+  M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
+- **Next**: commit M5, then `/feature M6` (cat profile + daily target; needs a schema migration).
 - **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
   - `./gradlew spotlessCheck`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 116 passed, 0 failed (domain 63: KcalCalculator 5,
+  - `./gradlew testDebugUnitTest`: 163 passed, 0 failed (domain 76: KcalCalculator 5,
     FoodValidation 25, DecimalInput 12, DecimalInputText 5, DisplayFormat 5, MealSnapshot 6,
-    LogDate 3, DailyTotal 2; FoodRepository 7, MealRepository 2, FoodEditorViewModel 27,
-    FoodsViewModel 1, AddMealViewModel 11, TodayViewModel 5)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; schema v2 exported (`app/schemas/.../2.json`)
+    LogDate 3, DailyTotal 2, AmountEdit 3, FoodPickerOrder 5, FoodSearch 5; FoodRepository 8,
+    MealRepository 7, FoodEditorViewModel 32, FoodsViewModel 1, MealEditorViewModel 31,
+    TodayViewModel 8)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v2)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
     purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 15 passed, 0 failed
-    (FoodDaoTest 8, MealEntryDaoTest 4, MigrationTest 2, AppContextSmokeTest 1)
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 20 passed, 0 failed
+    (FoodDaoTest 9, MealEntryDaoTest 8, MigrationTest 2, AppContextSmokeTest 1)
   - `./gradlew installDebug`: installed on the emulator
-  - `/check` re-run: `spotlessCheck`, `testDebugUnitTest` (116 passed), `assembleDebug`,
-    `lintDebug` (same 2 warnings), `connectedDebugAndroidTest` (15 passed) all BUILD SUCCESSFUL
-- **Emulator (M4)**: owner confirmed 2026-12-16: meals in g/ml/piece with live kcal and correct
-  total; a meal logged for yesterday shows only on the previous day; future dates blocked.
-- **Unverified**: a real on-device upgrade from a v1 install with
-  data was not exercised (the emulator DB was empty, see Environment); the 1 → 2 migration is
-  covered by `MigrationTest` on the emulator.
+  - `/check` re-ran all of the above except `installDebug` after the owner's emulator check:
+    same results (connected tests wiped the emulator app data again)
+  - `/code-review` (medium) on the M4–M5 diff (since 4d23cca): 4 findings, all fixed with tests —
+    Today stayed on yesterday after midnight (now follows on resume); switching an entry to a food
+    with another unit kept the old amount (now emptied); recent-first order counted edits (now
+    logging time only); typing a food's full name did not pick it (now picks a unique match).
+- **Unverified**: the midnight rollover on Today is covered only by `TodayViewModelTest`, not
+  tried on the emulator.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -90,7 +92,21 @@
   today; total card; entries in logging order); Foods opens from a top-bar button and has a back
   arrow. Add meal: dropdown picker of loggable foods (alphabetical; recency + search are M5),
   amount labelled and suffixed with the food's unit, live kcal, date button with a date picker
-  that blocks future dates (also validated on save). Entries are not tappable yet (edit is M5).
+  that blocks future dates (also validated on save).
+- 2026-12-16 M5: one meal editor (`MealEditorViewModel`/`MealEditorScreen`, replaces AddMeal) for
+  add and edit; Today entries open it. Editing shows the entry's own food and frozen kcal density;
+  amount/date changes reuse that snapshot (`amountEditKcal`). "Change food" opens the picker; a
+  picked food replaces the whole snapshot with its current values (a different unit empties the
+  amount); "Keep" returns to the original. Delete entry with confirmation.
+- 2026-12-16 M5 picker: up to 5 most recently logged foods first (by entry `created_at`, edits do
+  not count), then alphabetical; editable field searches name and brand, case-insensitive in the
+  app locale; typing a unique full name picks it.
+- 2026-12-16 M5 food delete guard: `FoodDao.deleteIfNeverLogged` deletes in one statement only if
+  no entry references the food; the editor first counts entries and, for a logged food, explains
+  (plural count) and offers Archive instead. No raw food delete remains in the app; the
+  `ON DELETE SET NULL` FK stays as a safety net (tested with raw SQL).
+- 2026-12-16 Instrumented test names must not contain commas or parentheses (D8 cannot dex such
+  method names); JVM tests are not affected.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -139,7 +155,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     date, add-meal ViewModel test.
   - Emulator: log meals in all three units, see the total; log a meal for yesterday and find it
     via the previous-day arrow.
-- [ ] **M5 — Edit/delete entries, snapshots, faster picking**
+- [x] **M5 — Edit/delete entries, snapshots, faster picking**
   - Edit entry amount (uses its own snapshot) or deliberately switch food (new snapshot); delete
     with confirmation.
   - Food delete allowed only if never logged, otherwise offer archive.
@@ -213,3 +229,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   tests, meal DAO/repository, Today screen (date navigation, entries, total) and Add meal screen
   (picker, unit-labelled amount, live kcal, date picker without future dates); domain, repository
   and ViewModel tests. All checks green; owner verified on the emulator; `/check` passed.
+- 2026-12-16 — M5 implemented: edit/delete entries (own snapshot vs deliberate food switch),
+  food delete guard with archive offer, recent-first picker with search; `/code-review` on M4–M5
+  found 4 issues, all fixed with tests. All checks green; owner verified on the emulator; `/check`
+  passed.

@@ -9,19 +9,22 @@ import androidx.navigation.navArgument
 import com.mycatpal.app.foods.FoodEditorRoute
 import com.mycatpal.app.foods.FoodEditorViewModel
 import com.mycatpal.app.foods.FoodsRoute
-import com.mycatpal.app.logging.AddMealRoute
-import com.mycatpal.app.logging.AddMealViewModel
+import com.mycatpal.app.logging.MealEditorRoute
+import com.mycatpal.app.logging.MealEditorViewModel
 import com.mycatpal.app.logging.TodayRoute
 import java.time.LocalDate
 
 private object Routes {
     const val TODAY = "today"
-    const val ADD_MEAL = "meals/add/{${AddMealViewModel.DATE_ARG}}"
+    const val ADD_MEAL = "meals/add/{${MealEditorViewModel.DATE_ARG}}"
+    const val EDIT_MEAL = "meals/edit/{${MealEditorViewModel.ENTRY_ID_ARG}}"
     const val FOODS = "foods"
     const val ADD_FOOD = "foods/add"
     const val EDIT_FOOD = "foods/edit/{${FoodEditorViewModel.FOOD_ID_ARG}}"
 
     fun addMeal(date: LocalDate) = "meals/add/$date"
+
+    fun editMeal(id: Long) = "meals/edit/$id"
 
     fun editFood(id: Long) = "foods/edit/$id"
 }
@@ -36,14 +39,21 @@ fun AppNavHost() {
         composable(Routes.TODAY) {
             TodayRoute(
                 onAddMeal = { navController.navigate(Routes.addMeal(it)) },
+                onOpenEntry = { navController.navigate(Routes.editMeal(it)) },
                 onOpenFoods = { navController.navigate(Routes.FOODS) }
             )
         }
         composable(
             Routes.ADD_MEAL,
-            arguments = listOf(navArgument(AddMealViewModel.DATE_ARG) { type = NavType.StringType })
+            arguments = listOf(navArgument(MealEditorViewModel.DATE_ARG) { type = NavType.StringType })
         ) {
-            AddMealRoute(onDone = backToToday)
+            MealEditorRoute(onDone = backToToday)
+        }
+        composable(
+            Routes.EDIT_MEAL,
+            arguments = listOf(navArgument(MealEditorViewModel.ENTRY_ID_ARG) { type = NavType.LongType })
+        ) {
+            MealEditorRoute(onDone = backToToday)
         }
         composable(Routes.FOODS) {
             FoodsRoute(

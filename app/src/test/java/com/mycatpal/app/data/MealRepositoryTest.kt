@@ -42,4 +42,71 @@ class MealRepositoryTest {
         assertEquals(FoodUnit.PIECE, entries.single().unit)
         assertEquals(5.0, entries.single().energyKcal, 1e-9)
     }
+
+    @Test
+    fun `editing the amount recomputes kcal from the entry's own density`() = runTest {
+        val id = repository.addEntry(food, amount = 4.0, date = date)
+        val entry = repository.getEntry(id)!!
+
+        repository.updateAmount(entry, amount = 6.0, date = date)
+
+        val stored = dao.entries.value.single()
+        assertEquals(2.5, stored.energyDensitySnapshot, 0.0)
+        assertEquals(6.0, stored.amount, 0.0)
+        assertEquals(15.0, stored.energyKcal, 1e-9)
+    }
+
+    @Test
+    fun `editing can move the entry to another date`() = runTest {
+        val id = repository.addEntry(food, amount = 4.0, date = date)
+
+        repository.updateAmount(repository.getEntry(id)!!, amount = 4.0, date = date.minusDays(2))
+
+        assertEquals("2026-12-14", dao.entries.value.single().localDate)
+    }
+
+    @Test
+    fun `switching food replaces the whole snapshot`() = runTest {
+        val id = repository.addEntry(food, amount = 4.0, date = date)
+        val milk = Food(9, "Milk", null, FoodUnit.ML, energyKcal = 70.0, notes = null, archived = false)
+
+        repository.switchFood(id, milk, amount = 20.0, date = date)
+
+        val stored = dao.entries.value.single()
+        assertEquals(9L, stored.foodId)
+        assertEquals("Milk", stored.foodNameSnapshot)
+        assertEquals(70.0, stored.energyDensitySnapshot, 0.0)
+        assertEquals("ML", stored.unitSnapshot)
+        assertEquals(20.0, stored.amount, 0.0)
+        assertEquals(14.0, stored.energyKcal, 1e-9)
+        assertEquals(5_000L, stored.createdAt)
+    }
+
+    @Test
+    fun `delete removes the entry`() = runTest {
+        val id = repository.addEntry(food, amount = 4.0, date = date)
+
+        repository.deleteEntry(id)
+
+        assertEquals(null, repository.getEntry(id))
+    }
+
+    @Test
+    fun `recent food ids are ordered by latest logging, not by edits`() = runTest {
+        var now = 0L
+        val timed = MealRepository(dao, clock = { now })
+        val milk = food.copy(id = 9)
+        now = 1
+        timed.addEntry(food, 1.0, date)
+        now = 2
+        timed.addEntry(milk, 1.0, date)
+        now = 3
+        timed.addEntry(food.copy(id = 11), 1.0, date)
+
+        assertEquals(listOf(11L, 9L, 3L), timed.observeRecentFoodIds().first())
+
+        now = 4
+        timed.updateAmount(timed.getEntry(1)!!, 2.0, date)
+        assertEquals(listOf(11L, 9L, 3L), timed.observeRecentFoodIds().first())
+    }
 }

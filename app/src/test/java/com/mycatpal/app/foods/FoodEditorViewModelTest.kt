@@ -17,7 +17,8 @@ class FoodEditorViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val dao = FakeFoodDao()
+    private val loggedEntries = mutableMapOf<Long, Int>()
+    private val dao = FakeFoodDao(entryCount = { loggedEntries[it] ?: 0 })
     private val repository = FoodRepository(dao, clock = { 0L })
 
     // Add mode
@@ -358,5 +359,73 @@ class FoodEditorViewModelTest {
         val viewModel = editViewModel(id = 999)
 
         assertTrue(viewModel.uiState.value.isDone)
+    }
+
+    @Test
+    fun `deleting a logged food offers archiving instead of a delete confirmation`() {
+        val id = storeFood()
+        loggedEntries[id] = 3
+        val viewModel = editViewModel(id)
+
+        viewModel.onDeleteRequest()
+
+        assertFalse(viewModel.uiState.value.showDeleteConfirmation)
+        assertEquals(3, viewModel.uiState.value.loggedEntryCount)
+        assertEquals(1, dao.foods.value.size)
+    }
+
+    @Test
+    fun `archiving from the logged food dialog archives and closes`() {
+        val id = storeFood()
+        loggedEntries[id] = 1
+        val viewModel = editViewModel(id)
+        viewModel.onDeleteRequest()
+
+        viewModel.onLoggedArchive()
+
+        assertNull(viewModel.uiState.value.loggedEntryCount)
+        assertTrue(dao.foods.value.single().archived)
+        assertTrue(viewModel.uiState.value.isDone)
+    }
+
+    @Test
+    fun `dismissing the logged food dialog changes nothing`() {
+        val id = storeFood()
+        loggedEntries[id] = 1
+        val viewModel = editViewModel(id)
+        viewModel.onDeleteRequest()
+
+        viewModel.onLoggedDismiss()
+
+        assertNull(viewModel.uiState.value.loggedEntryCount)
+        assertFalse(dao.foods.value.single().archived)
+        assertFalse(viewModel.uiState.value.isDone)
+    }
+
+    @Test
+    fun `an already archived logged food is only explained, not archived again`() {
+        val id = storeFood(archived = true)
+        loggedEntries[id] = 2
+        val viewModel = editViewModel(id)
+        viewModel.onDeleteRequest()
+
+        viewModel.onLoggedArchive()
+
+        assertTrue(dao.foods.value.single().archived)
+        assertFalse(viewModel.uiState.value.isDone)
+    }
+
+    @Test
+    fun `a food logged after the confirmation opened is kept and archiving is offered`() {
+        val id = storeFood()
+        val viewModel = editViewModel(id)
+        viewModel.onDeleteRequest()
+        loggedEntries[id] = 1
+
+        viewModel.onDeleteConfirm()
+
+        assertEquals(1, dao.foods.value.size)
+        assertEquals(1, viewModel.uiState.value.loggedEntryCount)
+        assertFalse(viewModel.uiState.value.isDone)
     }
 }

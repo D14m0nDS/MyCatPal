@@ -47,3 +47,9 @@ fun validateLogDate(date: LocalDate, today: LocalDate): ValidationResult =
 
 /** SPEC §5: the daily total is the sum of the entries' stored kcal (no recalculation). */
 fun dailyTotalKcal(entryKcal: List<Double>): Double = entryKcal.sum()
+
+/** kcal for a changed [amount] of an existing entry, using the entry's own snapshot (SPEC §3). */
+fun amountEditKcal(entry: MealEntry, amount: Double): Double {
+    require(validateAmount(amount) == ValidationResult.Ok) { "Invalid amount $amount" }
+    return kcalFor(entry.unit, entry.energyDensity, amount)
+}

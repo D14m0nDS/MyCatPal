@@ -42,8 +42,14 @@ class FoodRepository(private val dao: FoodDao, private val clock: () -> Long = S
 
     suspend fun setArchived(id: Long, archived: Boolean) = dao.setArchived(id, archived, updatedAt = clock())
 
-    /** Meal entries arrive in M4; the "never logged" delete guard (SPEC §3) is added in M5. */
-    suspend fun deleteFood(id: Long) = dao.delete(id)
+    /** Number of meal entries that use the food; a logged food cannot be deleted. */
+    suspend fun countEntries(id: Long): Int = dao.countEntries(id)
+
+    /**
+     * Deletes the food only if it was never logged (SPEC §3); otherwise nothing changes and the
+     * caller should offer archiving. Returns true when the food was deleted.
+     */
+    suspend fun deleteFood(id: Long): Boolean = dao.deleteIfNeverLogged(id) > 0
 }
 
 private fun String?.trimToNull(): String? = this?.trim()?.ifEmpty { null }

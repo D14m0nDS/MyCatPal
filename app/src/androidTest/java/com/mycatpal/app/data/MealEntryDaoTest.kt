@@ -86,12 +86,103 @@ class MealEntryDaoTest {
     fun `deleting the food keeps the entry and its snapshot`() = runTest {
         dao.insert(entry("2026-12-16", createdAt = 1, kcal = 10.2))
 
-        foodDao.delete(foodId)
+        // The app never deletes a logged food (guarded in FoodDao); the FK still protects entries.
+        db.openHelper.writableDatabase.execSQL("DELETE FROM food WHERE id = ?", arrayOf<Any>(foodId))
 
         val stored = dao.observeByDate("2026-12-16").first().single()
         assertNull(stored.foodId)
         assertEquals("Wet food", stored.foodNameSnapshot)
         assertEquals(85.0, stored.energyDensitySnapshot, 0.0)
         assertEquals(10.2, stored.energyKcal, 0.0)
+    }
+
+    @Test
+    fun `amount edit changes only amount date kcal and updated time`() = runTest {
+        val id = dao.insert(entry("2026-12-16", createdAt = 1))
+
+        dao.updateAmount(id, localDate = "2026-12-14", amount = 20.0, energyKcal = 17.0, updatedAt = 9)
+
+        val stored = dao.getById(id)!!
+        assertEquals("2026-12-14", stored.localDate)
+        assertEquals(20.0, stored.amount, 0.0)
+        assertEquals(17.0, stored.energyKcal, 0.0)
+        assertEquals(85.0, stored.energyDensitySnapshot, 0.0)
+        assertEquals("Wet food", stored.foodNameSnapshot)
+        assertEquals(1L, stored.createdAt)
+        assertEquals(9L, stored.updatedAt)
+    }
+
+    @Test
+    fun `snapshot update replaces the food and its snapshot`() = runTest {
+        val id = dao.insert(entry("2026-12-16", createdAt = 1))
+        val milkId = foodDao.insert(
+            FoodEntity(
+                name = "Milk",
+                brand = null,
+                unit = "ML",
+                energyKcal = 70.0,
+                imagePath = null,
+                notes = null,
+                archived = false,
+                createdAt = 0,
+                updatedAt = 0
+            )
+        )
+
+        dao.updateSnapshot(
+            id = id,
+            localDate = "2026-12-16",
+            foodId = milkId,
+            foodName = "Milk",
+            energyDensity = 70.0,
+            unit = "ML",
+            amount = 20.0,
+            energyKcal = 14.0,
+            updatedAt = 5
+        )
+
+        val stored = dao.getById(id)!!
+        assertEquals(milkId, stored.foodId)
+        assertEquals("Milk", stored.foodNameSnapshot)
+        assertEquals("ML", stored.unitSnapshot)
+        assertEquals(14.0, stored.energyKcal, 0.0)
+    }
+
+    @Test
+    fun `delete removes only that entry`() = runTest {
+        val gone = dao.insert(entry("2026-12-16", createdAt = 1))
+        val kept = dao.insert(entry("2026-12-16", createdAt = 2))
+
+        dao.delete(gone)
+
+        assertNull(dao.getById(gone))
+        assertEquals(listOf(kept), dao.observeByDate("2026-12-16").first().map { it.id })
+    }
+
+    @Test
+    fun `recent food ids follow the latest use and skip deleted foods`() = runTest {
+        val otherId = foodDao.insert(
+            FoodEntity(
+                name = "Other",
+                brand = null,
+                unit = "G",
+                energyKcal = 50.0,
+                imagePath = null,
+                notes = null,
+                archived = false,
+                createdAt = 0,
+                updatedAt = 0
+            )
+        )
+        dao.insert(entry("2026-12-16", createdAt = 1))
+        dao.insert(entry("2026-12-16", createdAt = 2).copy(foodId = otherId))
+
+        assertEquals(listOf(otherId, foodId), dao.observeRecentFoodIds().first())
+
+        dao.insert(entry("2026-12-10", createdAt = 3))
+        assertEquals(listOf(foodId, otherId), dao.observeRecentFoodIds().first())
+
+        db.openHelper.writableDatabase.execSQL("DELETE FROM food WHERE id = ?", arrayOf<Any>(otherId))
+        assertEquals(listOf(foodId), dao.observeRecentFoodIds().first())
     }
 }

@@ -124,13 +124,35 @@ class FoodDaoTest {
     }
 
     @Test
-    fun `delete removes only that food`() = runTest {
+    fun `delete removes only that never logged food`() = runTest {
         val gone = dao.insert(food("Gone"))
         dao.insert(food("Kept"))
 
-        dao.delete(gone)
+        assertEquals(1, dao.deleteIfNeverLogged(gone))
 
         assertNull(dao.getById(gone))
         assertEquals(listOf("Kept"), dao.observeFoods(includeArchived = true).first().map { it.name })
+    }
+
+    @Test
+    fun `a logged food is not deleted`() = runTest {
+        val logged = dao.insert(food("Logged"))
+        db.mealEntryDao().insert(
+            MealEntryEntity(
+                localDate = "2026-12-16",
+                foodId = logged,
+                foodNameSnapshot = "Logged",
+                energyDensitySnapshot = 350.0,
+                unitSnapshot = "G",
+                amount = 10.0,
+                energyKcal = 35.0,
+                createdAt = 1L,
+                updatedAt = 1L
+            )
+        )
+
+        assertEquals(1, dao.countEntries(logged))
+        assertEquals(0, dao.deleteIfNeverLogged(logged))
+        assertEquals("Logged", dao.getById(logged)?.name)
     }
 }

@@ -11,7 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FoodRepositoryTest {
-    private val dao = FakeFoodDao()
+    private val loggedFoodIds = mutableSetOf<Long>()
+    private val dao = FakeFoodDao(entryCount = { if (it in loggedFoodIds) 1 else 0 })
     private var now = 1_000L
     private val repository = FoodRepository(dao, clock = { now })
 
@@ -96,8 +97,22 @@ class FoodRepositoryTest {
     fun `delete removes the food`() = runTest {
         val id = repository.addFood(FoodInput("Gone", null, FoodUnit.G, 80.0, null))
 
-        repository.deleteFood(id)
+        val deleted = repository.deleteFood(id)
+
+        assertTrue(deleted)
 
         assertNull(repository.getFood(id))
+    }
+
+    @Test
+    fun `a logged food is not deleted`() = runTest {
+        val id = repository.addFood(FoodInput("Logged", null, FoodUnit.G, 80.0, null))
+        loggedFoodIds += id
+
+        val deleted = repository.deleteFood(id)
+
+        assertFalse(deleted)
+        assertEquals("Logged", repository.getFood(id)?.name)
+        assertEquals(1, repository.countEntries(id))
     }
 }

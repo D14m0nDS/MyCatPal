@@ -38,6 +38,14 @@ interface FoodDao {
     @Query("UPDATE food SET archived = :archived, updated_at = :updatedAt WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean, updatedAt: Long)
 
-    @Query("DELETE FROM food WHERE id = :id")
-    suspend fun delete(id: Long)
+    /** Number of meal entries that still reference the food. */
+    @Query("SELECT COUNT(*) FROM meal_entry WHERE food_id = :id")
+    suspend fun countEntries(id: Long): Int
+
+    /**
+     * Deletes the food only if no meal entry references it (SPEC §3), in one statement.
+     * Returns the number of deleted rows: 0 when the food is logged or does not exist.
+     */
+    @Query("DELETE FROM food WHERE id = :id AND NOT EXISTS (SELECT 1 FROM meal_entry WHERE food_id = :id)")
+    suspend fun deleteIfNeverLogged(id: Long): Int
 }

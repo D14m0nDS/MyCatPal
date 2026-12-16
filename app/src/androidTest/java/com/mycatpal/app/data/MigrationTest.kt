@@ -73,7 +73,8 @@ class MigrationTest {
             val date = LocalDate.of(2026, 12, 16)
 
             meals.addEntry(foods.getFood(1)!!, amount = 50.0, date = date)
-            foods.deleteFood(1)
+            assertEquals(false, foods.deleteFood(1))
+            room.openHelper.writableDatabase.execSQL("DELETE FROM food WHERE id = 1")
 
             val entry = meals.observeEntries(date).first().single()
             assertEquals(null, entry.foodId)

@@ -1,5 +1,6 @@
 package com.mycatpal.app.logging
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycatpal.app.R
@@ -47,15 +49,21 @@ import java.time.LocalDate
 @Composable
 fun TodayRoute(
     onAddMeal: (LocalDate) -> Unit,
+    onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose {}
+    }
     TodayScreen(
         state = state,
         onPreviousDay = viewModel::onPreviousDay,
         onNextDay = viewModel::onNextDay,
         onAddMeal = { onAddMeal(state.date) },
+        onOpenEntry = onOpenEntry,
         onOpenFoods = onOpenFoods
     )
 }
@@ -67,6 +75,7 @@ fun TodayScreen(
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
     onAddMeal: () -> Unit,
+    onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -107,7 +116,7 @@ fun TodayScreen(
 
                 else -> LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(state.entries, key = MealEntry::id) { entry ->
-                        EntryRow(entry)
+                        EntryRow(entry, onClick = { onOpenEntry(entry.id) })
                         HorizontalDivider()
                     }
                 }
@@ -178,10 +187,11 @@ private fun TotalCard(totalKcal: Double) {
 }
 
 @Composable
-private fun EntryRow(entry: MealEntry) {
+private fun EntryRow(entry: MealEntry, onClick: () -> Unit) {
     val locale = currentLocale()
     ListItem(
         headlineContent = { Text(entry.foodName) },
+        modifier = Modifier.clickable(onClick = onClick),
         supportingContent = {
             Text(stringResource(R.string.amount_with_unit, formatDecimal(entry.amount, locale), unitLabel(entry.unit)))
         },
@@ -214,6 +224,7 @@ private fun TodayScreenPreview() {
             onPreviousDay = {},
             onNextDay = {},
             onAddMeal = {},
+            onOpenEntry = {},
             onOpenFoods = {}
         )
     }

@@ -23,7 +23,7 @@ class TodayViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val today = LocalDate.of(2026, 12, 16)
+    private var today = LocalDate.of(2026, 12, 16)
     private val repository = MealRepository(FakeMealEntryDao(), clock = { 0L })
     private val wetFood = Food(1, "Wet food", null, FoodUnit.G, 85.0, null, archived = false)
     private val treats = Food(2, "Treats", null, FoodUnit.PIECE, 2.5, null, archived = false)
@@ -91,5 +91,40 @@ class TodayViewModelTest {
         repository.addEntry(treats, amount = 2.0, date = today)
 
         assertEquals(5.0, viewModel.uiState.value.totalKcal, 1e-9)
+    }
+
+    @Test
+    fun `after midnight a screen that showed today follows to the new today`() = runTest {
+        val viewModel = viewModel()
+        today = today.plusDays(1)
+
+        viewModel.onResume()
+
+        val state = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 12, 17), state.date)
+        assertTrue(state.isToday)
+    }
+
+    @Test
+    fun `after midnight a chosen past day stays, with updated labels`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onPreviousDay()
+        today = today.plusDays(1)
+
+        viewModel.onResume()
+
+        val state = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 12, 15), state.date)
+        assertFalse(state.isYesterday)
+    }
+
+    @Test
+    fun `resuming on the same day changes nothing`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onPreviousDay()
+
+        viewModel.onResume()
+
+        assertEquals(today.minusDays(1), viewModel.uiState.value.date)
     }
 }

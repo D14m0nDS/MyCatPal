@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -61,7 +62,9 @@ data class FoodEditorActions(
     val onToggleArchived: () -> Unit = {},
     val onDeleteRequest: () -> Unit = {},
     val onDeleteConfirm: () -> Unit = {},
-    val onDeleteDismiss: () -> Unit = {}
+    val onDeleteDismiss: () -> Unit = {},
+    val onLoggedArchive: () -> Unit = {},
+    val onLoggedDismiss: () -> Unit = {}
 )
 
 @Composable
@@ -85,7 +88,9 @@ fun FoodEditorRoute(onDone: () -> Unit) {
             onToggleArchived = viewModel::onToggleArchived,
             onDeleteRequest = viewModel::onDeleteRequest,
             onDeleteConfirm = viewModel::onDeleteConfirm,
-            onDeleteDismiss = viewModel::onDeleteDismiss
+            onDeleteDismiss = viewModel::onDeleteDismiss,
+            onLoggedArchive = viewModel::onLoggedArchive,
+            onLoggedDismiss = viewModel::onLoggedDismiss
         )
     )
 }
@@ -179,6 +184,34 @@ fun FoodEditorScreen(state: FoodEditorUiState, actions: FoodEditorActions, modif
             },
             dismissButton = {
                 TextButton(onClick = actions.onDeleteDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            }
+        )
+    }
+
+    state.loggedEntryCount?.let { count ->
+        AlertDialog(
+            onDismissRequest = actions.onLoggedDismiss,
+            title = { Text(stringResource(R.string.food_logged_title)) },
+            text = {
+                Text(
+                    pluralStringResource(
+                        if (state.archived) R.plurals.food_logged_text_archived else R.plurals.food_logged_text,
+                        count,
+                        count
+                    )
+                )
+            },
+            confirmButton = {
+                if (state.archived) {
+                    TextButton(onClick = actions.onLoggedDismiss) { Text(stringResource(R.string.dialog_ok)) }
+                } else {
+                    TextButton(onClick = actions.onLoggedArchive) { Text(stringResource(R.string.food_archive)) }
+                }
+            },
+            dismissButton = if (state.archived) {
+                null
+            } else {
+                { TextButton(onClick = actions.onLoggedDismiss) { Text(stringResource(R.string.dialog_cancel)) } }
             }
         )
     }

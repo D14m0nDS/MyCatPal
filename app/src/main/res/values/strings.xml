@@ -73,4 +73,23 @@
     <string name="warning_energy_title">Unusually high energy</string>
     <string name="warning_confirm">Save anyway</string>
     <string name="warning_dismiss">Check again</string>
+    <string name="edit_meal_title">Edit meal</string>
+    <string name="meal_search_hint">Type to search</string>
+    <string name="meal_no_match">No matching foods</string>
+    <string name="meal_logged_density">%1$s, as when logged</string>
+    <string name="meal_change_food">Change food</string>
+    <string name="meal_keep_food">Keep “%1$s”</string>
+    <string name="meal_change_food_hint">The new food’s current kcal will be used.</string>
+    <string name="meal_delete">Delete meal</string>
+    <string name="delete_meal_title">Delete this meal?</string>
+    <string name="delete_meal_text">“%1$s”, %2$s, will be deleted permanently.</string>
+    <string name="food_logged_title">Food is in use</string>
+    <plurals name="food_logged_text">
+        <item quantity="one">This food is used in %d meal, so it can’t be deleted. Archive it to hide it when logging meals.</item>
+        <item quantity="other">This food is used in %d meals, so it can’t be deleted. Archive it to hide it when logging meals.</item>
+    </plurals>
+    <plurals name="food_logged_text_archived">
+        <item quantity="one">This food is used in %d meal, so it can’t be deleted. It is already archived.</item>
+        <item quantity="other">This food is used in %d meals, so it can’t be deleted. It is already archived.</item>
+    </plurals>
 </resources>

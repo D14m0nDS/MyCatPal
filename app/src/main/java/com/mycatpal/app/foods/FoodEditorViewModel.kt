@@ -38,6 +38,8 @@ data class FoodEditorUiState(
     /** Non-null while the "unusually high" confirmation is shown. */
     val pendingWarning: ValidationIssue? = null,
     val showDeleteConfirmation: Boolean = false,
+    /** Non-null while explaining that a logged food cannot be deleted: its number of entries. */
+    val loggedEntryCount: Int? = null,
     val isWorking: Boolean = false,
     /** Saved, archived/restored or deleted: the screen should close. */
     val isDone: Boolean = false
@@ -123,8 +125,21 @@ class FoodEditorViewModel(
         runAndFinish { repository.setArchived(id, !state.archived) }
     }
 
+    /** Asks to confirm deletion of a never-logged food; a logged food gets the archive offer instead. */
     fun onDeleteRequest() {
-        if (foodId != null && _uiState.value.canAct()) _uiState.update { it.copy(showDeleteConfirmation = true) }
+        val id = foodId ?: return
+        if (!_uiState.value.canAct()) return
+        _uiState.update { it.copy(isWorking = true) }
+        viewModelScope.launch {
+            val entries = repository.countEntries(id)
+            _uiState.update {
+                if (entries == 0) {
+                    it.copy(isWorking = false, showDeleteConfirmation = true)
+                } else {
+                    it.copy(isWorking = false, loggedEntryCount = entries)
+                }
+            }
+        }
     }
 
     fun onDeleteDismiss() = _uiState.update { it.copy(showDeleteConfirmation = false) }
@@ -134,8 +149,26 @@ class FoodEditorViewModel(
         val state = _uiState.value
         _uiState.update { it.copy(showDeleteConfirmation = false) }
         if (!state.canAct()) return
-        runAndFinish { repository.deleteFood(id) }
+        _uiState.update { it.copy(isWorking = true) }
+        viewModelScope.launch {
+            if (repository.deleteFood(id)) {
+                _uiState.update { it.copy(isWorking = false, isDone = true) }
+            } else {
+                // Logged after the dialog opened: the guard refused, so offer archiving.
+                val entries = repository.countEntries(id)
+                _uiState.update { it.copy(isWorking = false, loggedEntryCount = entries) }
+            }
+        }
     }
+
+    /** From the "logged food" dialog: archive instead of deleting. */
+    fun onLoggedArchive() {
+        val state = _uiState.value
+        _uiState.update { it.copy(loggedEntryCount = null) }
+        if (!state.archived) onToggleArchived()
+    }
+
+    fun onLoggedDismiss() = _uiState.update { it.copy(loggedEntryCount = null) }
 
     private fun save(state: FoodEditorUiState, energy: Double?) {
         val input = FoodInput(state.name, state.brand, state.unit, energy, state.notes)

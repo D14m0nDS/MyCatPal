@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -30,13 +31,14 @@ data class TodayUiState(
 
 /** The selected day's entries and total; the date moves day by day, never past today. */
 class TodayViewModel(private val mealRepository: MealRepository, private val today: () -> LocalDate) : ViewModel() {
-    private val selectedDate = MutableStateFlow(today())
+    /** The calendar day the screen treats as today; refreshed by [onResume] after midnight. */
+    private val currentDay = MutableStateFlow(today())
+    private val selectedDate = MutableStateFlow(currentDay.value)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<TodayUiState> = selectedDate
-        .flatMapLatest { date ->
+    val uiState: StateFlow<TodayUiState> = combine(selectedDate, currentDay, ::Pair)
+        .flatMapLatest { (date, now) ->
             mealRepository.observeEntries(date).map { entries ->
-                val now = today()
                 TodayUiState(
                     date = date,
                     isToday = date == now,
@@ -52,6 +54,18 @@ class TodayViewModel(private val mealRepository: MealRepository, private val tod
     fun onPreviousDay() = selectedDate.update { it.minusDays(1) }
 
     fun onNextDay() = selectedDate.update { date -> if (date < today()) date.plusDays(1) else date }
+
+    /**
+     * Call when the screen becomes visible. If the day changed while the app stayed alive, a
+     * screen that was showing today follows to the new today instead of staying on yesterday.
+     */
+    fun onResume() {
+        val previous = currentDay.value
+        val now = today()
+        if (now == previous) return
+        selectedDate.update { if (it == previous || it > now) now else it }
+        currentDay.value = now
+    }
 
     companion object {
         val Factory = viewModelFactory {

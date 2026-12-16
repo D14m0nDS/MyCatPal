@@ -71,4 +71,23 @@
     <string name="warning_energy_title">Необичайно висока енергия</string>
     <string name="warning_confirm">Запази въпреки това</string>
     <string name="warning_dismiss">Ще проверя</string>
+    <string name="edit_meal_title">Редакция на хранене</string>
+    <string name="meal_search_hint">Пиши за търсене</string>
+    <string name="meal_no_match">Няма съвпадащи храни</string>
+    <string name="meal_logged_density">%1$s, както при записа</string>
+    <string name="meal_change_food">Смени храната</string>
+    <string name="meal_keep_food">Запази „%1$s“</string>
+    <string name="meal_change_food_hint">Ще се използват текущите калории на новата храна.</string>
+    <string name="meal_delete">Изтрий храненето</string>
+    <string name="delete_meal_title">Да се изтрие ли храненето?</string>
+    <string name="delete_meal_text">„%1$s“, %2$s, ще бъде изтрито завинаги.</string>
+    <string name="food_logged_title">Храната се използва</string>
+    <plurals name="food_logged_text">
+        <item quantity="one">Тази храна е използвана в %d хранене и не може да се изтрие. Архивирай я, за да не се показва при записване.</item>
+        <item quantity="other">Тази храна е използвана в %d хранения и не може да се изтрие. Архивирай я, за да не се показва при записване.</item>
+    </plurals>
+    <plurals name="food_logged_text_archived">
+        <item quantity="one">Тази храна е използвана в %d хранене и не може да се изтрие. Вече е архивирана.</item>
+        <item quantity="other">Тази храна е използвана в %d хранения и не може да се изтрие. Вече е архивирана.</item>
+    </plurals>
 </resources>
