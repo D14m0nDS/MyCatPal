@@ -38,6 +38,8 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Compose + Material 3 theme, one placeholder screen showing the app name; `locales_config`
     for EN/BG per-app language; no `INTERNET` permission.
   - Spotless + ktlint; JUnit + coroutines-test; AndroidX test runner for `androidTest`.
+  - `.gitattributes`: `gradlew` and `*.sh` with LF line endings, `*.bat` with CRLF (the machine
+    has `core.autocrlf` enabled; a CRLF `gradlew` fails in Git Bash).
   - Tests: one trivial JVM test in `domain/`, one instrumented smoke test (app context package
     name).
   - Emulator: app installs and opens, title shows in English; switching the app language to
