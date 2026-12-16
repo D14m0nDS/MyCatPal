@@ -5,11 +5,17 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [FoodEntity::class, MealEntryEntity::class], version = 2, exportSchema = true)
+@Database(
+    entities = [FoodEntity::class, MealEntryEntity::class, CatProfileEntity::class],
+    version = 3,
+    exportSchema = true
+)
 abstract class MyCatPalDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
 
     abstract fun mealEntryDao(): MealEntryDao
+
+    abstract fun catProfileDao(): CatProfileDao
 
     companion object {
         private const val NAME = "mycatpal.db"

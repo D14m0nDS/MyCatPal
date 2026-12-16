@@ -7,8 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mycatpal.app.MyCatPalApplication
 import com.mycatpal.app.data.MealRepository
+import com.mycatpal.app.data.ProfileRepository
 import com.mycatpal.app.domain.MealEntry
+import com.mycatpal.app.domain.TargetStatus
 import com.mycatpal.app.domain.dailyTotalKcal
+import com.mycatpal.app.domain.targetStatus
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -26,11 +28,20 @@ data class TodayUiState(
     val isYesterday: Boolean = false,
     val entries: List<MealEntry> = emptyList(),
     val totalKcal: Double = 0.0,
+    /** The profile's current daily target; null when none is set. */
+    val targetKcal: Double? = null,
     val isLoading: Boolean = true
-)
+) {
+    /** Remaining or over; shown only when a target is set (SPEC §3). */
+    val targetStatus: TargetStatus? get() = targetKcal?.let { targetStatus(totalKcal, it) }
+}
 
 /** The selected day's entries and total; the date moves day by day, never past today. */
-class TodayViewModel(private val mealRepository: MealRepository, private val today: () -> LocalDate) : ViewModel() {
+class TodayViewModel(
+    private val mealRepository: MealRepository,
+    private val profileRepository: ProfileRepository,
+    private val today: () -> LocalDate
+) : ViewModel() {
     /** The calendar day the screen treats as today; refreshed by [onResume] after midnight. */
     private val currentDay = MutableStateFlow(today())
     private val selectedDate = MutableStateFlow(currentDay.value)
@@ -38,13 +49,14 @@ class TodayViewModel(private val mealRepository: MealRepository, private val tod
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<TodayUiState> = combine(selectedDate, currentDay, ::Pair)
         .flatMapLatest { (date, now) ->
-            mealRepository.observeEntries(date).map { entries ->
+            combine(mealRepository.observeEntries(date), profileRepository.observeProfile()) { entries, profile ->
                 TodayUiState(
                     date = date,
                     isToday = date == now,
                     isYesterday = date == now.minusDays(1),
                     entries = entries,
                     totalKcal = dailyTotalKcal(entries.map { it.energyKcal }),
+                    targetKcal = profile?.dailyTargetKcal,
                     isLoading = false
                 )
             }
@@ -71,7 +83,7 @@ class TodayViewModel(private val mealRepository: MealRepository, private val tod
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as MyCatPalApplication).container
-                TodayViewModel(container.mealRepository, container.today)
+                TodayViewModel(container.mealRepository, container.profileRepository, container.today)
             }
         }
     }

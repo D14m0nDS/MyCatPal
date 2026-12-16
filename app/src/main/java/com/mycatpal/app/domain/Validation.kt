@@ -1,5 +1,7 @@
 package com.mycatpal.app.domain
 
+import java.time.LocalDate
+
 /** Why a value is refused or needs explicit confirmation. */
 enum class ValidationIssue {
     BLANK_NAME,
@@ -59,6 +61,22 @@ fun validateFoodEnergy(unit: FoodUnit, energyKcal: Double?): ValidationResult {
 /** SPEC §6: amounts must be finite and > 0. */
 fun validateAmount(amount: Double): ValidationResult =
     positiveFiniteIssue(amount)?.let { ValidationResult.Error(it) } ?: ValidationResult.Ok
+
+/** The cat's name is required (SPEC §4): non-blank after trimming. */
+fun validateCatName(name: String): ValidationResult =
+    if (name.isBlank()) ValidationResult.Error(ValidationIssue.BLANK_NAME) else ValidationResult.Ok
+
+/** SPEC §6: a daily target, if set, is finite and > 0. */
+fun validateDailyTarget(kcal: Double?): ValidationResult =
+    kcal?.let(::positiveFiniteIssue)?.let { ValidationResult.Error(it) } ?: ValidationResult.Ok
+
+/** SPEC §6: a weight, if set, is finite and > 0. */
+fun validateWeight(weightKg: Double?): ValidationResult =
+    weightKg?.let(::positiveFiniteIssue)?.let { ValidationResult.Error(it) } ?: ValidationResult.Ok
+
+/** A birth date, if set, is not after today. */
+fun validateBirthDate(date: LocalDate?, today: LocalDate): ValidationResult =
+    if (date != null && date > today) ValidationResult.Error(ValidationIssue.FUTURE_DATE) else ValidationResult.Ok
 
 private fun positiveFiniteIssue(value: Double): ValidationIssue? = when {
     !value.isFinite() -> ValidationIssue.NOT_FINITE

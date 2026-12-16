@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycatpal.app.R
 import com.mycatpal.app.domain.FoodUnit
 import com.mycatpal.app.domain.MealEntry
+import com.mycatpal.app.domain.TargetStatus
 import com.mycatpal.app.domain.formatDecimal
 import com.mycatpal.app.domain.formatKcal
 import com.mycatpal.app.ui.currentLocale
@@ -51,6 +53,7 @@ fun TodayRoute(
     onAddMeal: (LocalDate) -> Unit,
     onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
+    onOpenProfile: () -> Unit,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,7 +67,8 @@ fun TodayRoute(
         onNextDay = viewModel::onNextDay,
         onAddMeal = { onAddMeal(state.date) },
         onOpenEntry = onOpenEntry,
-        onOpenFoods = onOpenFoods
+        onOpenFoods = onOpenFoods,
+        onOpenProfile = onOpenProfile
     )
 }
 
@@ -77,6 +81,7 @@ fun TodayScreen(
     onAddMeal: () -> Unit,
     onOpenEntry: (Long) -> Unit,
     onOpenFoods: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -84,7 +89,10 @@ fun TodayScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { TextButton(onClick = onOpenFoods) { Text(stringResource(R.string.foods_title)) } }
+                actions = {
+                    TextButton(onClick = onOpenFoods) { Text(stringResource(R.string.foods_title)) }
+                    TextButton(onClick = onOpenProfile) { Text(stringResource(R.string.today_profile)) }
+                }
             )
         },
         floatingActionButton = {
@@ -97,7 +105,7 @@ fun TodayScreen(
                 .padding(innerPadding)
         ) {
             DateBar(state, onPreviousDay, onNextDay)
-            TotalCard(state.totalKcal)
+            TotalCard(state)
             when {
                 state.isLoading -> Unit
 
@@ -164,25 +172,49 @@ private fun DateBar(state: TodayUiState, onPreviousDay: () -> Unit, onNextDay: (
 }
 
 @Composable
-private fun TotalCard(totalKcal: Double) {
+private fun TotalCard(state: TodayUiState) {
+    val locale = currentLocale()
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(stringResource(R.string.today_total), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(R.string.kcal_value, formatKcal(totalKcal, currentLocale())),
-                style = MaterialTheme.typography.headlineSmall
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(16.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.today_total), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(R.string.kcal_value, formatKcal(state.totalKcal, locale)),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            }
+            val target = state.targetKcal
+            val status = state.targetStatus
+            if (target != null && status != null) {
+                TargetRow(stringResource(R.string.today_target), formatKcal(target, locale))
+                when (status) {
+                    is TargetStatus.Remaining ->
+                        TargetRow(stringResource(R.string.today_remaining), formatKcal(status.kcal.toDouble(), locale))
+
+                    is TargetStatus.Over -> TargetRow(
+                        label = stringResource(R.string.today_over),
+                        kcal = formatKcal(status.kcal.toDouble(), locale),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun TargetRow(label: String, kcal: String, color: Color = Color.Unspecified) {
+    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = color)
+        Text(stringResource(R.string.kcal_value, kcal), style = MaterialTheme.typography.bodyLarge, color = color)
     }
 }
 
@@ -219,13 +251,15 @@ private fun TodayScreenPreview() {
                     MealEntry(3, date, 3, "Treats", 2.5, FoodUnit.PIECE, 3.0, 7.5)
                 ),
                 totalKcal = 67.5,
+                targetKcal = 230.0,
                 isLoading = false
             ),
             onPreviousDay = {},
             onNextDay = {},
             onAddMeal = {},
             onOpenEntry = {},
-            onOpenFoods = {}
+            onOpenFoods = {},
+            onOpenProfile = {}
         )
     }
 }

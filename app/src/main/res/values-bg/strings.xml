@@ -90,4 +90,34 @@
         <item quantity="one">Тази храна е използвана в %d хранене и не може да се изтрие. Вече е архивирана.</item>
         <item quantity="other">Тази храна е използвана в %d хранения и не може да се изтрие. Вече е архивирана.</item>
     </plurals>
+
+    <!-- Today target -->
+    <string name="today_profile">Профил</string>
+    <string name="today_target">Цел</string>
+    <string name="today_remaining">Остават</string>
+    <string name="today_over">Над целта</string>
+
+    <!-- Cat profile -->
+    <string name="profile_title">Профил на котката</string>
+    <string name="profile_name">Име</string>
+    <string name="profile_birth_date">Дата на раждане (по избор)</string>
+    <string name="profile_birth_date_not_set">Не е зададена</string>
+    <string name="profile_clear">Изчисти</string>
+    <string name="profile_weight">Тегло, кг (по избор)</string>
+    <string name="profile_neutered">Кастрация</string>
+    <string name="profile_neutered_yes">Да</string>
+    <string name="profile_neutered_no">Не</string>
+    <string name="profile_neutered_unknown">Не знам</string>
+    <string name="profile_activity">Ниво на активност</string>
+    <string name="profile_activity_low">Ниско</string>
+    <string name="profile_activity_normal">Нормално</string>
+    <string name="profile_activity_high">Високо</string>
+    <string name="profile_choice_hint">По избор. Натисни избрания отговор отново, за да го изчистиш.</string>
+    <string name="profile_notes">Бележки (по избор)</string>
+    <string name="profile_target">Дневна цел, ккал (по избор)</string>
+    <string name="profile_target_hint">Остави празно, ако няма цел.</string>
+    <string name="profile_target_source_manual">Източник: въведена ръчно</string>
+    <string name="profile_target_source_ai">Източник: оценка от AI</string>
+    <string name="profile_save">Запази</string>
+    <string name="error_birth_date_future">Датата на раждане не може да е в бъдещето.</string>
 </resources>

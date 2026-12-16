@@ -1,30 +1,25 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M5 — done (owner verified on the emulator, `/check` passed); not committed yet.
-  M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
-- **Next**: commit M5, then `/feature M6` (cat profile + daily target; needs a schema migration).
-- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4):
-  - `./gradlew spotlessCheck`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 163 passed, 0 failed (domain 76: KcalCalculator 5,
-    FoodValidation 25, DecimalInput 12, DecimalInputText 5, DisplayFormat 5, MealSnapshot 6,
-    LogDate 3, DailyTotal 2, AmountEdit 3, FoodPickerOrder 5, FoodSearch 5; FoodRepository 8,
-    MealRepository 7, FoodEditorViewModel 32, FoodsViewModel 1, MealEditorViewModel 31,
-    TodayViewModel 8)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v2)
+- **Phase**: M6 — done (owner verified on the emulator, `/check` passed); not committed yet.
+  M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba).
+- **Next**: commit M6, then `/feature M7` (History).
+- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, after M6):
+  - `./gradlew spotlessApply`: BUILD SUCCESSFUL
+  - `./gradlew testDebugUnitTest`: 206 passed, 0 failed (M5's 163 + ProfileValidation 9,
+    TargetSource 6, TargetStatus 5, ProfileRepository 6, ProfileViewModel 12, TodayViewModel +5)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; schema v3 exported (`app/schemas/.../3.json`)
   - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
     purpose; MissingApplicationIcon: icon is M12)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 20 passed, 0 failed
-    (FoodDaoTest 9, MealEntryDaoTest 8, MigrationTest 2, AppContextSmokeTest 1)
-  - `./gradlew installDebug`: installed on the emulator
-  - `/check` re-ran all of the above except `installDebug` after the owner's emulator check:
-    same results (connected tests wiped the emulator app data again)
-  - `/code-review` (medium) on the M4–M5 diff (since 4d23cca): 4 findings, all fixed with tests —
-    Today stayed on yesterday after midnight (now follows on resume); switching an entry to a food
-    with another unit kept the old amount (now emptied); recent-first order counted edits (now
-    logging time only); typing a food's full name did not pick it (now picks a unique match).
-- **Unverified**: the midnight rollover on Today is covered only by `TodayViewModelTest`, not
-  tried on the emulator.
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 25 passed, 0 failed
+    (FoodDaoTest 9, MealEntryDaoTest 8, CatProfileDaoTest 3, MigrationTest 4, AppContextSmokeTest 1)
+  - `./gradlew installDebug`: installed; app starts, Today and the profile screen render (BG)
+  - `/check` after the owner's emulator check: `spotlessCheck` BUILD SUCCESSFUL, unit tests 206/0,
+    `assembleDebug` and `lintDebug` same as above, `connectedDebugAndroidTest` 25 passed, 0 failed
+    (wiped the emulator app data again)
+- **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`; the emulator
+  app was reinstalled fresh at v3). The midnight rollover on Today is
+  covered only by `TodayViewModelTest`.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -107,6 +102,21 @@
   `ON DELETE SET NULL` FK stays as a safety net (tested with raw SQL).
 - 2026-12-16 Instrumented test names must not contain commas or parentheses (D8 cannot dex such
   method names); JVM tests are not affected.
+- 2026-12-16 **Schema v2 → v3** (M6, `MIGRATION_2_3`): new table `cat_profile` (id INTEGER PK,
+  always 1; name TEXT NOT NULL; birth_date TEXT ISO; weight_kg REAL; neutered TEXT
+  YES|NO|UNKNOWN; activity_level TEXT LOW|NORMAL|HIGH; notes TEXT; daily_target_kcal REAL;
+  target_source TEXT MANUAL|AI_ESTIMATE; updated_at INTEGER NOT NULL). `food` and `meal_entry`
+  unchanged. Enum keys mapped explicitly in `ProfileColumns`.
+- 2026-12-16 M6 profile: the row exists only after the first save; name is required (SPEC §4),
+  every other field optional; birth date not in the future; weight and target > 0 and finite.
+  Neutered/activity are optional single choices (tap the selected one to clear). An empty target
+  field means no target and clears its source. Saving an unchanged target keeps its source (an
+  accepted AI estimate stays AI_ESTIMATE); a changed or new target becomes MANUAL; the form shows
+  the resulting source live. Opened from a "Profile" button on Today's top bar.
+- 2026-12-16 M6 Today target: Today shows Target and Remaining / Over target only when the profile
+  has a target. The status compares whole kcal (half up, like the display), so it never shows
+  "over by 0". It uses the profile's current target for any selected day; targets are not stored
+  per day.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -164,7 +174,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     food replaces snapshot; delete guard; recent-first ordering.
   - Emulator: change a food's kcal, confirm old entries keep their kcal; edit and delete entries.
   - Claude Code practice: run `/code-review` on the M4–M5 diff.
-- [ ] **M6 — Cat profile + daily target**
+- [x] **M6 — Cat profile + daily target**
   - Single-row `CatProfile` (schema migration), profile screen, manual daily target with source.
   - Today shows target and remaining/over only when a target is set.
   - Tests: profile/target validation, remaining/over computation, migration test, profile
@@ -233,3 +243,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   food delete guard with archive offer, recent-first picker with search; `/code-review` on M4–M5
   found 4 issues, all fixed with tests. All checks green; owner verified on the emulator; `/check`
   passed.
+- 2026-12-16 — M6 implemented: single-row cat profile (DB v2 → v3 migration + tests), profile
+  screen with optional daily target and its source, Today shows target and remaining/over;
+  domain, repository, ViewModel, DAO and migration tests. All checks green; owner verified on the
+  emulator; `/check` passed.

@@ -4,6 +4,8 @@ import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.mycatpal.app.domain.CatProfile
+import com.mycatpal.app.domain.TargetSource
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -56,6 +58,72 @@ class MigrationTest {
         db.query("SELECT COUNT(*) FROM meal_entry").use { c ->
             c.moveToFirst()
             assertEquals(0, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun `migration 2 to 3 keeps foods and entries and adds an empty profile table`() {
+        helper.createDatabase(DB_NAME, 2).apply {
+            execSQL(
+                """
+                INSERT INTO food (id, name, brand, unit, energy_kcal, image_path, notes, archived, created_at, updated_at)
+                VALUES (1, 'Wet food', 'Brand', 'G', 85.5, NULL, NULL, 0, 100, 200)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO meal_entry (id, local_date, food_id, food_name_snapshot, energy_density_snapshot,
+                    unit_snapshot, amount, energy_kcal, created_at, updated_at)
+                VALUES (1, '2026-12-15', 1, 'Wet food old', 80.0, 'G', 50.0, 40.0, 300, 300),
+                       (2, '2026-12-16', NULL, 'Deleted treats', 2.5, 'PIECE', 3.0, 7.5, 400, 500)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(DB_NAME, 3, true, MIGRATION_2_3)
+
+        db.query("SELECT name, energy_kcal FROM food").use { c ->
+            assertEquals(1, c.count)
+            c.moveToFirst()
+            assertEquals("Wet food", c.getString(0))
+            assertEquals(85.5, c.getDouble(1), 0.0)
+        }
+        db.query("SELECT * FROM meal_entry ORDER BY id").use { c ->
+            assertEquals(2, c.count)
+            c.moveToFirst()
+            assertEquals(1L, c.getLong(c.getColumnIndexOrThrow("food_id")))
+            assertEquals("Wet food old", c.getString(c.getColumnIndexOrThrow("food_name_snapshot")))
+            assertEquals(80.0, c.getDouble(c.getColumnIndexOrThrow("energy_density_snapshot")), 0.0)
+            assertEquals(40.0, c.getDouble(c.getColumnIndexOrThrow("energy_kcal")), 0.0)
+            c.moveToNext()
+            assertTrue(c.isNull(c.getColumnIndexOrThrow("food_id")))
+            assertEquals("PIECE", c.getString(c.getColumnIndexOrThrow("unit_snapshot")))
+            assertEquals(500L, c.getLong(c.getColumnIndexOrThrow("updated_at")))
+        }
+        db.query("SELECT COUNT(*) FROM cat_profile").use { c ->
+            c.moveToFirst()
+            assertEquals(0, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun `database migrated from v1 saves a profile through Room`() = runTest {
+        createV1WithFoods()
+
+        val room = Room.databaseBuilder(instrumentation.targetContext, MyCatPalDatabase::class.java, DB_NAME)
+            .addMigrations(*ALL_MIGRATIONS)
+            .build()
+        try {
+            val profiles = ProfileRepository(room.catProfileDao())
+            val profile = CatProfile("Mia", null, 4.2, null, null, null, 230.0, TargetSource.MANUAL)
+
+            profiles.saveProfile(profile)
+
+            assertEquals(profile, profiles.getProfile())
+            assertEquals(3, FoodRepository(room.foodDao()).observeFoods(includeArchived = true).first().size)
+        } finally {
+            room.close()
         }
     }
 

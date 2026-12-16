@@ -92,4 +92,34 @@
         <item quantity="one">This food is used in %d meal, so it can’t be deleted. It is already archived.</item>
         <item quantity="other">This food is used in %d meals, so it can’t be deleted. It is already archived.</item>
     </plurals>
+
+    <!-- Today target -->
+    <string name="today_profile">Profile</string>
+    <string name="today_target">Target</string>
+    <string name="today_remaining">Remaining</string>
+    <string name="today_over">Over target</string>
+
+    <!-- Cat profile -->
+    <string name="profile_title">Cat profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_birth_date">Birth date (optional)</string>
+    <string name="profile_birth_date_not_set">Not set</string>
+    <string name="profile_clear">Clear</string>
+    <string name="profile_weight">Weight, kg (optional)</string>
+    <string name="profile_neutered">Neutered</string>
+    <string name="profile_neutered_yes">Yes</string>
+    <string name="profile_neutered_no">No</string>
+    <string name="profile_neutered_unknown">Unknown</string>
+    <string name="profile_activity">Activity level</string>
+    <string name="profile_activity_low">Low</string>
+    <string name="profile_activity_normal">Normal</string>
+    <string name="profile_activity_high">High</string>
+    <string name="profile_choice_hint">Optional. Tap the selected option again to clear it.</string>
+    <string name="profile_notes">Notes (optional)</string>
+    <string name="profile_target">Daily target, kcal (optional)</string>
+    <string name="profile_target_hint">Leave empty for no target.</string>
+    <string name="profile_target_source_manual">Source: entered by hand</string>
+    <string name="profile_target_source_ai">Source: AI estimate</string>
+    <string name="profile_save">Save</string>
+    <string name="error_birth_date_future">The birth date cannot be in the future.</string>
 </resources>

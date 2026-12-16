@@ -28,5 +28,28 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/** v2 → v3 (M6): adds the single-row `cat_profile` table; existing tables are unchanged. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `cat_profile` (
+                `id` INTEGER NOT NULL,
+                `name` TEXT NOT NULL,
+                `birth_date` TEXT,
+                `weight_kg` REAL,
+                `neutered` TEXT,
+                `activity_level` TEXT,
+                `notes` TEXT,
+                `daily_target_kcal` REAL,
+                `target_source` TEXT,
+                `updated_at` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 /** Every migration, in order. Registered in [MyCatPalDatabase.build] and used by migration tests. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

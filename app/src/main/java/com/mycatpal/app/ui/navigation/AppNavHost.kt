@@ -12,6 +12,7 @@ import com.mycatpal.app.foods.FoodsRoute
 import com.mycatpal.app.logging.MealEditorRoute
 import com.mycatpal.app.logging.MealEditorViewModel
 import com.mycatpal.app.logging.TodayRoute
+import com.mycatpal.app.profile.ProfileRoute
 import java.time.LocalDate
 
 private object Routes {
@@ -21,6 +22,7 @@ private object Routes {
     const val FOODS = "foods"
     const val ADD_FOOD = "foods/add"
     const val EDIT_FOOD = "foods/edit/{${FoodEditorViewModel.FOOD_ID_ARG}}"
+    const val PROFILE = "profile"
 
     fun addMeal(date: LocalDate) = "meals/add/$date"
 
@@ -40,8 +42,12 @@ fun AppNavHost() {
             TodayRoute(
                 onAddMeal = { navController.navigate(Routes.addMeal(it)) },
                 onOpenEntry = { navController.navigate(Routes.editMeal(it)) },
-                onOpenFoods = { navController.navigate(Routes.FOODS) }
+                onOpenFoods = { navController.navigate(Routes.FOODS) },
+                onOpenProfile = { navController.navigate(Routes.PROFILE) }
             )
+        }
+        composable(Routes.PROFILE) {
+            ProfileRoute(onDone = backToToday)
         }
         composable(
             Routes.ADD_MEAL,
