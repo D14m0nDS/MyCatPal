@@ -33,10 +33,21 @@ class FakeFoodDao(private val entryCount: (foodId: Long) -> Int = { 0 }) : FoodD
         unit: String,
         energyKcal: Double?,
         notes: String?,
+        imagePath: String?,
         updatedAt: Long
     ) = edit(id) {
-        it.copy(name = name, brand = brand, unit = unit, energyKcal = energyKcal, notes = notes, updatedAt = updatedAt)
+        it.copy(
+            name = name,
+            brand = brand,
+            unit = unit,
+            energyKcal = energyKcal,
+            notes = notes,
+            imagePath = imagePath,
+            updatedAt = updatedAt
+        )
     }
+
+    override suspend fun imagePaths(): List<String> = foods.value.mapNotNull { it.imagePath }
 
     override suspend fun setArchived(id: Long, archived: Boolean, updatedAt: Long) =
         edit(id) { it.copy(archived = archived, updatedAt = updatedAt) }

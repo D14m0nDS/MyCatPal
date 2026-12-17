@@ -5,6 +5,7 @@ import com.mycatpal.app.data.FakeFoodDao
 import com.mycatpal.app.data.FakeMealEntryDao
 import com.mycatpal.app.data.FoodRepository
 import com.mycatpal.app.data.MealRepository
+import com.mycatpal.app.data.unusedImageStore
 import com.mycatpal.app.domain.Food
 import com.mycatpal.app.domain.FoodInput
 import com.mycatpal.app.domain.FoodUnit
@@ -26,11 +27,12 @@ class MealEditorViewModelTest {
     private val today = LocalDate.of(2026, 12, 16)
     private var now = 0L
     private val mealDao = FakeMealEntryDao()
-    private val foodRepository = FoodRepository(FakeFoodDao(entryCount = mealDao::countFor), clock = { now })
+    private val foodRepository =
+        FoodRepository(FakeFoodDao(entryCount = mealDao::countFor), unusedImageStore(), clock = { now })
     private val mealRepository = MealRepository(mealDao, clock = { now })
 
     private suspend fun addFood(name: String, unit: FoodUnit, energy: Double?, archived: Boolean = false): Long {
-        val id = foodRepository.addFood(FoodInput(name, null, unit, energy, null))
+        val id = foodRepository.addFood(FoodInput(name, null, unit, energy, null, imagePath = null))
         if (archived) foodRepository.setArchived(id, true)
         return id
     }
@@ -310,7 +312,10 @@ class MealEditorViewModelTest {
     fun `editing an old entry after the food's kcal changed keeps the old density`() = runTest {
         addFood("Wet food", FoodUnit.G, 80.0)
         val id = logged("Wet food", 50.0)
-        foodRepository.updateFood(foodId("Wet food"), FoodInput("Wet food", null, FoodUnit.G, 120.0, null))
+        foodRepository.updateFood(
+            foodId("Wet food"),
+            FoodInput("Wet food", null, FoodUnit.G, 120.0, null, imagePath = null)
+        )
         val viewModel = editMeal(id)
 
         viewModel.onAmountChange("75")
@@ -390,7 +395,10 @@ class MealEditorViewModelTest {
         addFood("Wet food", FoodUnit.G, 80.0)
         addFood("Treats", FoodUnit.PIECE, 2.5)
         val id = logged("Wet food", 50.0)
-        foodRepository.updateFood(foodId("Wet food"), FoodInput("Wet food", null, FoodUnit.G, 120.0, null))
+        foodRepository.updateFood(
+            foodId("Wet food"),
+            FoodInput("Wet food", null, FoodUnit.G, 120.0, null, imagePath = null)
+        )
         val viewModel = editMeal(id)
         viewModel.onChangeFood()
         viewModel.onFoodSelect(viewModel.food("Treats"))

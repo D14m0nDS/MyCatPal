@@ -1,17 +1,26 @@
 package com.mycatpal.app.foods
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mycatpal.app.MainDispatcherRule
 import com.mycatpal.app.data.FakeFoodDao
 import com.mycatpal.app.data.FoodEntity
 import com.mycatpal.app.data.FoodRepository
+import com.mycatpal.app.data.ImageImporter
+import com.mycatpal.app.data.ImageStore
 import com.mycatpal.app.domain.FoodUnit
 import com.mycatpal.app.domain.ValidationIssue
+import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class FoodEditorViewModelTest {
     @get:Rule
@@ -19,11 +28,25 @@ class FoodEditorViewModelTest {
 
     private val loggedEntries = mutableMapOf<Long, Int>()
     private val dao = FakeFoodDao(entryCount = { loggedEntries[it] ?: 0 })
-    private val repository = FoodRepository(dao, clock = { 0L })
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val images by lazy { ImageStore(temp.newFolder("images")) }
+    private val repository by lazy { FoodRepository(dao, images, clock = { 0L }) }
+
+    /** Stands in for the Photo Picker import: stores a small file per picked uri. */
+    private var importFails = false
+    private val importer = ImageImporter { uri ->
+        if (importFails) throw IOException("cannot read $uri")
+        images.newFile().apply { writeText(uri) }.path
+    }
+
+    private fun storedImage(): String = images.newFile().apply { writeText("stored") }.path
 
     // Add mode
 
-    private val addViewModel by lazy { FoodEditorViewModel(repository, foodId = null) }
+    private val addViewModel by lazy { FoodEditorViewModel(repository, foodId = null, importer) }
 
     private fun fill(
         viewModel: FoodEditorViewModel = addViewModel,
@@ -198,14 +221,15 @@ class FoodEditorViewModelTest {
         name: String = "Treats",
         unit: String = "G",
         energy: Double? = 350.5,
-        archived: Boolean = false
+        archived: Boolean = false,
+        imagePath: String? = null
     ): Long {
         val entity = FoodEntity(
             name = name,
             brand = "Brand",
             unit = unit,
             energyKcal = energy,
-            imagePath = null,
+            imagePath = imagePath,
             notes = "Note",
             archived = archived,
             createdAt = 0L,
@@ -216,7 +240,7 @@ class FoodEditorViewModelTest {
     }
 
     private fun editViewModel(id: Long, separator: Char = '.') =
-        FoodEditorViewModel(repository, foodId = id, decimalSeparator = separator)
+        FoodEditorViewModel(repository, foodId = id, importer, decimalSeparator = separator)
 
     @Test
     fun `edit mode loads the stored food into the form`() {
@@ -428,4 +452,138 @@ class FoodEditorViewModelTest {
         assertEquals(1, viewModel.uiState.value.loggedEntryCount)
         assertFalse(viewModel.uiState.value.isDone)
     }
+
+    // Packaging image
+
+    /** Closes the editor like navigation does: the ViewModel store is cleared. */
+    private fun closeEditor(create: () -> FoodEditorViewModel): FoodEditorViewModel {
+        val store = ViewModelStore()
+        val viewModel = ViewModelProvider(
+            store,
+            viewModelFactory {
+                initializer { create() }
+            }
+        )[FoodEditorViewModel::class.java]
+        closers += { store.clear() }
+        return viewModel
+    }
+
+    private val closers = mutableListOf<() -> Unit>()
+
+    private fun close() = closers.forEach { it() }
+
+    @Test
+    fun `a picked image is saved with a new food`() {
+        fill()
+
+        addViewModel.onImagePicked("content://photo/1")
+        val picked = addViewModel.uiState.value.imagePath!!
+        addViewModel.onSave()
+
+        assertEquals(picked, dao.foods.value.single().imagePath)
+        assertTrue(File(picked).exists())
+    }
+
+    @Test
+    fun `replacing the stored image and saving deletes the old file`() {
+        val old = storedImage()
+        val viewModel = editViewModel(storeFood(imagePath = old))
+
+        viewModel.onImagePicked("content://photo/2")
+        viewModel.onSave()
+
+        val new = dao.getByIdNow(42)?.imagePath!!
+        assertTrue(File(new).exists())
+        assertFalse(File(old).exists())
+    }
+
+    @Test
+    fun `picking again before saving deletes the first pick`() {
+        fill()
+        addViewModel.onImagePicked("content://photo/1")
+        val first = addViewModel.uiState.value.imagePath!!
+
+        addViewModel.onImagePicked("content://photo/2")
+
+        assertFalse(File(first).exists())
+        assertTrue(File(addViewModel.uiState.value.imagePath!!).exists())
+    }
+
+    @Test
+    fun `closing without saving deletes the new pick and keeps the stored image`() {
+        val old = storedImage()
+        val viewModel = closeEditor { editViewModel(storeFood(imagePath = old)) }
+        viewModel.onImagePicked("content://photo/3")
+        val picked = viewModel.uiState.value.imagePath!!
+
+        close()
+
+        assertFalse(File(picked).exists())
+        assertTrue(File(old).exists())
+        assertEquals(old, dao.getByIdNow(42)?.imagePath)
+    }
+
+    @Test
+    fun `closing after saving keeps the saved image`() {
+        val viewModel = closeEditor { FoodEditorViewModel(repository, foodId = null, importer) }
+        fill(viewModel)
+        viewModel.onImagePicked("content://photo/4")
+        viewModel.onSave()
+
+        close()
+
+        assertTrue(File(dao.foods.value.single().imagePath!!).exists())
+    }
+
+    @Test
+    fun `removing the image and saving deletes the stored file`() {
+        val old = storedImage()
+        val viewModel = editViewModel(storeFood(imagePath = old))
+
+        viewModel.onRemoveImage()
+        viewModel.onSave()
+
+        assertNull(dao.getByIdNow(42)?.imagePath)
+        assertFalse(File(old).exists())
+    }
+
+    @Test
+    fun `removing the image without saving keeps the stored file`() {
+        val old = storedImage()
+        val viewModel = closeEditor { editViewModel(storeFood(imagePath = old)) }
+
+        viewModel.onRemoveImage()
+        close()
+
+        assertTrue(File(old).exists())
+        assertEquals(old, dao.getByIdNow(42)?.imagePath)
+    }
+
+    @Test
+    fun `a failed import is reported and keeps the current image`() {
+        val old = storedImage()
+        val viewModel = editViewModel(storeFood(imagePath = old))
+        importFails = true
+
+        viewModel.onImagePicked("content://photo/broken")
+
+        val state = viewModel.uiState.value
+        assertTrue(state.imageFailed)
+        assertFalse(state.isImageLoading)
+        assertEquals(old, state.imagePath)
+    }
+
+    @Test
+    fun `deleting the food deletes its image`() {
+        val old = storedImage()
+        val viewModel = editViewModel(storeFood(imagePath = old))
+
+        viewModel.onDeleteRequest()
+        viewModel.onDeleteConfirm()
+
+        assertTrue(dao.foods.value.isEmpty())
+        assertFalse(File(old).exists())
+    }
+
+    private fun FakeFoodDao.getByIdNow(id: Long) = foods.value.find { it.id == id }
 }

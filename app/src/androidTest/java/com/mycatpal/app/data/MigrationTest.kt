@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mycatpal.app.domain.CatProfile
 import com.mycatpal.app.domain.TargetSource
+import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -18,6 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val testImages = ImageStore(File(instrumentation.targetContext.cacheDir, "migration-test-images"))
 
     @get:Rule
     val helper = MigrationTestHelper(instrumentation, MyCatPalDatabase::class.java)
@@ -121,7 +123,10 @@ class MigrationTest {
             profiles.saveProfile(profile)
 
             assertEquals(profile, profiles.getProfile())
-            assertEquals(3, FoodRepository(room.foodDao()).observeFoods(includeArchived = true).first().size)
+            assertEquals(
+                3,
+                FoodRepository(room.foodDao(), testImages).observeFoods(includeArchived = true).first().size
+            )
         } finally {
             room.close()
         }
@@ -136,7 +141,7 @@ class MigrationTest {
             .addMigrations(*ALL_MIGRATIONS)
             .build()
         try {
-            val foods = FoodRepository(room.foodDao())
+            val foods = FoodRepository(room.foodDao(), testImages)
             val meals = MealRepository(room.mealEntryDao())
             val date = LocalDate.of(2026, 12, 16)
 

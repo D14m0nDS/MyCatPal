@@ -8,7 +8,9 @@ data class Food(
     val unit: FoodUnit,
     val energyKcal: Double?,
     val notes: String?,
-    val archived: Boolean
+    val archived: Boolean,
+    /** App-private packaging image (SPEC §8); null when the food has none. */
+    val imagePath: String? = null
 ) {
     val isDraft: Boolean get() = energyKcal == null
 
@@ -22,5 +24,10 @@ data class FoodInput(
     val brand: String?,
     val unit: FoodUnit,
     val energyKcal: Double?,
-    val notes: String?
+    val notes: String?,
+    /**
+     * App-private packaging image file, already stored by the image importer. Required on purpose: an
+     * update with null removes the food's image and deletes its file.
+     */
+    val imagePath: String?
 )

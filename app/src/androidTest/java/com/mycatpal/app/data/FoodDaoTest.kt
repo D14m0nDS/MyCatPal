@@ -94,10 +94,10 @@ class FoodDaoTest {
     }
 
     @Test
-    fun `updateDetails changes editable fields and keeps the rest`() = runTest {
+    fun `updateDetails changes editable fields and the image and keeps the rest`() = runTest {
         val id = dao.insert(food("Draft", energy = null).copy(imagePath = "img.jpg", archived = true))
 
-        dao.updateDetails(id, "Done", "Brand", "ML", 70.0, "Note", updatedAt = 5L)
+        dao.updateDetails(id, "Done", "Brand", "ML", 70.0, "Note", imagePath = "new.jpg", updatedAt = 5L)
 
         val stored = dao.getById(id)!!
         assertEquals("Done", stored.name)
@@ -107,8 +107,17 @@ class FoodDaoTest {
         assertEquals("Note", stored.notes)
         assertEquals(5L, stored.updatedAt)
         assertEquals(1L, stored.createdAt)
-        assertEquals("img.jpg", stored.imagePath)
+        assertEquals("new.jpg", stored.imagePath)
         assertTrue(stored.archived)
+    }
+
+    @Test
+    fun `imagePaths lists only foods with an image`() = runTest {
+        dao.insert(food("With photo").copy(imagePath = "a.jpg"))
+        dao.insert(food("No photo"))
+        dao.insert(food("Archived photo", archived = true).copy(imagePath = "b.jpg"))
+
+        assertEquals(setOf("a.jpg", "b.jpg"), dao.imagePaths().toSet())
     }
 
     @Test

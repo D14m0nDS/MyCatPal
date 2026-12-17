@@ -1,17 +1,23 @@
 package com.mycatpal.app.foods
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -42,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycatpal.app.R
 import com.mycatpal.app.domain.FoodUnit
 import com.mycatpal.app.domain.ValidationIssue
+import com.mycatpal.app.ui.FoodImage
 import com.mycatpal.app.ui.currentLocale
 import com.mycatpal.app.ui.theme.MyCatPalTheme
 import com.mycatpal.app.ui.unitLabel
@@ -56,6 +64,8 @@ data class FoodEditorActions(
     val onUnitChange: (FoodUnit) -> Unit = {},
     val onEnergyChange: (String) -> Unit = {},
     val onNotesChange: (String) -> Unit = {},
+    val onPickImage: () -> Unit = {},
+    val onRemoveImage: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onConfirmWarning: () -> Unit = {},
     val onDismissWarning: () -> Unit = {},
@@ -73,6 +83,9 @@ fun FoodEditorRoute(onDone: () -> Unit) {
     val viewModel: FoodEditorViewModel = viewModel(factory = FoodEditorViewModel.factory(separator))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { viewModel.onImagePicked(it.toString()) }
+    }
     FoodEditorScreen(
         state = state,
         actions = FoodEditorActions(
@@ -82,6 +95,10 @@ fun FoodEditorRoute(onDone: () -> Unit) {
             onUnitChange = viewModel::onUnitChange,
             onEnergyChange = viewModel::onEnergyChange,
             onNotesChange = viewModel::onNotesChange,
+            onPickImage = {
+                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onRemoveImage = viewModel::onRemoveImage,
             onSave = viewModel::onSave,
             onConfirmWarning = viewModel::onConfirmWarning,
             onDismissWarning = viewModel::onDismissWarning,
@@ -134,6 +151,7 @@ fun FoodEditorScreen(state: FoodEditorUiState, actions: FoodEditorActions, modif
                 )
             }
             FoodFields(state, actions)
+            PackagingImage(state, actions)
             Button(onClick = actions.onSave, enabled = !state.isWorking, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.add_food_save))
             }
@@ -315,3 +333,49 @@ private fun EditArchivedFoodPreview() {
         )
     }
 }
+
+/** Packaging photo (SPEC §3, §8): thumbnail with add / replace / remove. */
+@Composable
+private fun PackagingImage(state: FoodEditorUiState, actions: FoodEditorActions) {
+    Text(stringResource(R.string.food_image_label), style = MaterialTheme.typography.labelLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        when {
+            state.isImageLoading -> CircularProgressIndicator(modifier = Modifier.size(IMAGE_SIZE))
+
+            state.imagePath != null -> FoodImage(
+                path = state.imagePath,
+                contentDescription = stringResource(R.string.food_image_description),
+                size = IMAGE_SIZE
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = actions.onPickImage, enabled = !state.isWorking) {
+                Text(
+                    stringResource(
+                        if (state.imagePath ==
+                            null
+                        ) {
+                            R.string.food_image_add
+                        } else {
+                            R.string.food_image_replace
+                        }
+                    )
+                )
+            }
+            if (state.imagePath != null) {
+                TextButton(onClick = actions.onRemoveImage, enabled = !state.isWorking) {
+                    Text(stringResource(R.string.food_image_remove))
+                }
+            }
+        }
+    }
+    if (state.imageFailed) {
+        Text(
+            text = stringResource(R.string.food_image_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
+}
+
+private val IMAGE_SIZE = 96.dp

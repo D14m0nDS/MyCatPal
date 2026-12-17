@@ -49,7 +49,9 @@ class BackupViewModel(
     private val store: BackupStore,
     private val documents: TextDocuments,
     private val clock: () -> Long,
-    private val today: () -> LocalDate
+    private val today: () -> LocalDate,
+    /** Runs after a successful import; removes image files of the replaced foods (backups carry none). */
+    private val afterImport: suspend () -> Unit = {}
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BackupUiState(suggestedFileName = "mycatpal-backup-${today()}.json"))
     val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
@@ -107,6 +109,7 @@ class BackupViewModel(
         _uiState.update { it.copy(pendingImport = null) }
         runWork {
             store.replaceAll(backupToSnapshot(backup))
+            afterImport()
             _uiState.update { it.copy(status = BackupStatus.Imported(backup.foods.size, backup.entries.size)) }
         }
     }
@@ -132,7 +135,13 @@ class BackupViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as MyCatPalApplication).container
-                BackupViewModel(container.backupStore, container.documents, System::currentTimeMillis, container.today)
+                BackupViewModel(
+                    store = container.backupStore,
+                    documents = container.documents,
+                    clock = System::currentTimeMillis,
+                    today = container.today,
+                    afterImport = { container.foodRepository.deleteUnusedImages() }
+                )
             }
         }
     }

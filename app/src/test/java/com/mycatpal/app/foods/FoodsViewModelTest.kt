@@ -3,6 +3,7 @@ package com.mycatpal.app.foods
 import com.mycatpal.app.MainDispatcherRule
 import com.mycatpal.app.data.FakeFoodDao
 import com.mycatpal.app.data.FoodRepository
+import com.mycatpal.app.data.unusedImageStore
 import com.mycatpal.app.domain.FoodInput
 import com.mycatpal.app.domain.FoodUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,12 +22,12 @@ class FoodsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository = FoodRepository(FakeFoodDao(), clock = { 0L })
+    private val repository = FoodRepository(FakeFoodDao(), unusedImageStore(), clock = { 0L })
 
     @Test
     fun `lists active foods and shows archived ones only when toggled`() = runTest {
-        val oldId = repository.addFood(FoodInput("Old", null, FoodUnit.G, 80.0, null))
-        repository.addFood(FoodInput("New", null, FoodUnit.G, 90.0, null))
+        val oldId = repository.addFood(FoodInput("Old", null, FoodUnit.G, 80.0, null, imagePath = null))
+        repository.addFood(FoodInput("New", null, FoodUnit.G, 90.0, null, imagePath = null))
         repository.setArchived(oldId, true)
         val viewModel = FoodsViewModel(repository)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }

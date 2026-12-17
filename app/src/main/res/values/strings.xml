@@ -159,4 +159,12 @@
     <string name="backup_error_profile">The cat profile in the file is invalid. Nothing was changed.</string>
     <string name="backup_error_food">Food no. %1$d in the file is invalid. Nothing was changed.</string>
     <string name="backup_error_entry">Meal no. %1$d in the file is invalid. Nothing was changed.</string>
+
+    <!-- Packaging image -->
+    <string name="food_image_label">Packaging photo</string>
+    <string name="food_image_add">Add photo</string>
+    <string name="food_image_replace">Replace photo</string>
+    <string name="food_image_remove">Remove photo</string>
+    <string name="food_image_failed">The photo could not be loaded. Try another one.</string>
+    <string name="food_image_description">Packaging photo</string>
 </resources>

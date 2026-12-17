@@ -63,8 +63,10 @@ class BackupViewModelTest {
         entries = emptyList()
     )
 
+    private var afterImportRuns = 0
+
     private fun viewModel(store: FakeBackupStore) =
-        BackupViewModel(store, documents, clock = { 777L }, today = { today })
+        BackupViewModel(store, documents, clock = { 777L }, today = { today }, afterImport = { afterImportRuns++ })
 
     @Test
     fun `suggests a dated file name`() {
@@ -108,6 +110,7 @@ class BackupViewModelTest {
         )
         assertEquals(other, store.stored)
         assertEquals(0, store.replaceCount)
+        assertEquals(0, afterImportRuns)
     }
 
     @Test
@@ -120,6 +123,7 @@ class BackupViewModelTest {
         viewModel.onConfirmImport()
 
         assertEquals(data, store.stored)
+        assertEquals(1, afterImportRuns)
         assertNull(viewModel.uiState.value.pendingImport)
         assertEquals(BackupStatus.Imported(foodCount = 1, entryCount = 2), viewModel.uiState.value.status)
     }
@@ -137,6 +141,7 @@ class BackupViewModelTest {
         assertNull(viewModel.uiState.value.pendingImport)
         assertEquals(other, store.stored)
         assertEquals(0, store.replaceCount)
+        assertEquals(0, afterImportRuns)
     }
 
     @Test
@@ -161,6 +166,7 @@ class BackupViewModelTest {
         assertNull(viewModel.uiState.value.pendingImport)
         assertEquals(other, store.stored)
         assertEquals(0, store.replaceCount)
+        assertEquals(0, afterImportRuns)
     }
 
     @Test

@@ -1,34 +1,39 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M8 done (backup export/import), not yet committed. M7 done (8bd967f), M6 done
-  (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done
-  (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to 8bd967f.
-- **Next**: commit M8, then start M9 (packaging images).
-- **Build / tests** (2026-12-16, JDK 25, Gradle 9.9.4, M8):
+- **Phase**: M9 done (packaging images), not yet committed. M8 done (c2f2168), M7 done (8bd967f),
+  M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970),
+  M1 done (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to c2f2168.
+- **Next**: commit M9, then start M10 (AI food import).
+- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M9):
   - `./gradlew spotlessApply`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 246 passed, 0 failed (M7's 220 + BackupJsonTest 17,
-    BackupViewModelTest 9)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3, no 4.json)
-  - `./gradlew lintDebug`: 0 errors, 2 warnings (GradleDependency: Compose BOM held back on
-    purpose; MissingApplicationIcon: icon is M12). Two new `UseKtx` warnings on `Uri.parse` are
-    suppressed with a reason (core-ktx is only transitive).
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 32 passed, 0 failed (M7's 27 +
-    BackupDaoTest 5); wiped the emulator app data
-  - `./gradlew installDebug`, then by hand on the emulator: overflow menu → Backup; export of the
-    empty database wrote `Download/mycatpal-backup-2026-12-16.json`; a pushed file with an invalid
-    meal amount was refused ("Meal no. 2 … Nothing was changed."); a valid pushed sample (profile,
-    2 foods, 3 meals) showed the confirmation with counts, and after Replace, Today showed the
-    imported meals and target.
+  - `./gradlew testDebugUnitTest`: 277 passed, 0 failed (M8's 246 + ImageSizeTest 9,
+    ImageStoreTest 6, FoodRepositoryTest +7, FoodEditorViewModelTest +9; BackupViewModelTest
+    asserts the image cleanup hook)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3, `image_path` existed
+    since v1)
+  - `./gradlew lintDebug`: 0 errors, 3 warnings (GradleDependency: Compose BOM held back;
+    NewerVersionAvailable: Coil 3.7.0 held back for the same reason; MissingApplicationIcon: icon
+    is M12). Two new `UseKtx` warnings in `ImageImporter` suppressed with a reason.
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 33 passed, 0 failed (FoodDaoTest
+    updated: `updateDetails` now writes the image; new `imagePaths` test); wiped the emulator app
+    data
+  - `./gradlew installDebug`, then by hand on the emulator with two pushed PNG screenshots
+    (1080×2400): add food with photo → stored JPEG 461×1024, thumbnail in the editor and the list;
+    replace + save → old file deleted; pick + Back without saving → the pick deleted, saved photo
+    kept; delete food → its file deleted (`run-as … ls files/images` empty).
   - `/check` (2026-12-17) after the owner's emulator check: `spotlessCheck` first failed on
-    `TextDocuments.kt` (line endings only, after a shell edit), fixed with `spotlessApply`. The
-    review found that an entry whose amount × density overflows to Infinity passed the stored-kcal
-    check with any finite `energy_kcal`; fixed (`expected.isFinite()`) with a new case in
-    `BackupJsonTest`, seen failing first. Then: `spotlessCheck` BUILD SUCCESSFUL, unit tests 246/0,
-    `assembleDebug` BUILD SUCCESSFUL, `lintDebug` same 2 warnings, `connectedDebugAndroidTest`
-    32 passed, 0 failed (wiped the emulator app data again).
+    `FoodDaoTest.kt` (line endings only, after a shell edit), fixed with `spotlessApply`. Review
+    fixes: `FoodInput.imagePath` no longer defaults to null (an update that forgot it would have
+    deleted the photo); the start-up cleanup now only deletes files written before the app
+    started, so a Photo Picker result delivered to a restarted process is not lost (new
+    `ImageStoreTest` case, seen failing first). Then: `spotlessCheck` BUILD SUCCESSFUL, unit tests
+    278/0, `assembleDebug` BUILD SUCCESSFUL, `lintDebug` same 3 warnings,
+    `connectedDebugAndroidTest` 33 passed, 0 failed (wiped the emulator app data again).
 - **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`). The midnight
-  rollover on Today is covered only by `TodayViewModelTest`.
+  rollover on Today is covered only by `TodayViewModelTest`. M9: only PNG screenshots were tried;
+  a rotated camera JPEG (EXIF orientation, applied by `ImageDecoder`) and a transparent PNG (drawn
+  on white) were not tried on the device.
 - **Known limitation** (found in M8 `/check`, not fixed): the meal editor accepts any finite
   amount, so an absurd amount (~300 digits) gives an infinite kcal that is saved; a backup holding
   such an entry is refused on import. Candidate for M12's empty/error-state pass (an upper amount
@@ -160,6 +165,26 @@
   `OpenDocument` (JSON, text and octet-stream, as file managers label .json differently), reads at
   most 20 MiB, then shows a confirmation with export date and counts before replacing.
 
+- 2026-12-17 M9 dependency (approved by the owner): Coil `io.coil-kt.coil3:coil-compose`
+  **3.6.3** for thumbnails of local files only (no `coil-network`, no `INTERNET`). The owner
+  approved 3.7.0, but 3.7.0 pulls Compose 1.13, which needs compileSdk 37.1 (not installed, same
+  reason as the Compose BOM hold); 3.6.3 is the newest on Compose 1.12. Upgrade together with
+  the BOM.
+- 2026-12-17 M9 images: no schema change (`food.image_path` exists since v1). Files live in
+  `filesDir/images/<uuid>.jpg`; `ImageStore` only ever deletes files inside that folder.
+  `AndroidImageImporter` decodes with `ImageDecoder` straight to `targetImageSize` (longest side
+  1024, never enlarged, integer rounding half up, at least 1 px), software bitmap, transparent
+  areas drawn on white, JPEG quality 85. The editor stores a pick immediately but the food points
+  to it only after Save; a pick replaced by another pick, removed, or left unsaved when the
+  editor closes (`onCleared`) is deleted. `FoodRepository` deletes the old file after an update
+  that changes or removes the image, and the image of a deleted food (not when the delete guard
+  refuses). `FoodDao.updateDetails` now writes `image_path` too. Unreferenced files (crash,
+  cancelled import, backup import, which sets every image to null) are removed at app start and
+  after a backup import (`deleteUnusedImages`); at start only files written before the start are
+  touched. `FoodInput.imagePath` is required (no default). The foods list shows a 48 dp thumbnail, or the
+  name's first letter on a plain tile so rows line up; the editor shows 96 dp with Add / Replace /
+  Remove and an inline error when a picked image cannot be read.
+
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
 green (plus `connectedDebugAndroidTest` when `data/` changed), an emulator check by the owner,
@@ -233,7 +258,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Tests: export → import round trip, unknown version, wrong types, invalid values, nothing
     changed after a failed import.
   - Emulator: export, wipe app data, import, everything back.
-- [ ] **M9 — Packaging images**
+- [x] **M9 — Packaging images**
   - Photo Picker, downsample/compress to app-private JPEG (~1024 px), store path, Coil thumbnail
     in foods list and edit screen; delete file on replace/food delete.
   - Tests: target-size calculation, file cleanup logic (JVM with temp dir).
@@ -298,3 +323,9 @@ Daily real use can start after **M5**; from then on every schema change must mig
   overflow menu on Today with system file pickers and a replace confirmation; parser, ViewModel
   and DAO tests. Checks green; export, refused invalid import and valid import tried on the
   emulator. Owner verified on the emulator; `/check` passed (one parser fix, see status).
+- 2026-12-17 — M9 implemented: packaging photos through the Photo Picker, downscaled JPEG in
+  app-private storage, Coil thumbnails in the food editor and list, file deletion on replace,
+  remove, unsaved pick and food delete, plus a cleanup of unused files at start and after a
+  backup import; domain, file store, repository, ViewModel and DAO tests. Checks green; add,
+  replace, unsaved pick and delete tried on the emulator. Owner verified on the emulator; `/check`
+  passed (two review fixes, see status).

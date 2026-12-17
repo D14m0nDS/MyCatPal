@@ -17,11 +17,11 @@ interface FoodDao {
     @Insert
     suspend fun insert(food: FoodEntity): Long
 
-    /** Updates the editable fields only; keeps image, archived flag and createdAt. */
+    /** Updates the editable fields, image included; keeps the archived flag and createdAt. */
     @Query(
         """
         UPDATE food SET name = :name, brand = :brand, unit = :unit, energy_kcal = :energyKcal,
-            notes = :notes, updated_at = :updatedAt
+            notes = :notes, image_path = :imagePath, updated_at = :updatedAt
         WHERE id = :id
         """
     )
@@ -32,8 +32,13 @@ interface FoodDao {
         unit: String,
         energyKcal: Double?,
         notes: String?,
+        imagePath: String?,
         updatedAt: Long
     )
+
+    /** Every stored image path, for removing image files no food uses any more. */
+    @Query("SELECT image_path FROM food WHERE image_path IS NOT NULL")
+    suspend fun imagePaths(): List<String>
 
     @Query("UPDATE food SET archived = :archived, updated_at = :updatedAt WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean, updatedAt: Long)

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mycatpal.app.MyCatPalApplication
 import com.mycatpal.app.data.FoodRepository
+import com.mycatpal.app.data.ImageImporter
 import com.mycatpal.app.domain.FoodInput
 import com.mycatpal.app.domain.FoodUnit
 import com.mycatpal.app.domain.ValidationIssue
@@ -17,6 +18,7 @@ import com.mycatpal.app.domain.decimalInputText
 import com.mycatpal.app.domain.parseDecimalInput
 import com.mycatpal.app.domain.validateFoodEnergy
 import com.mycatpal.app.domain.validateFoodName
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +35,11 @@ data class FoodEditorUiState(
     val energy: String = "",
     val notes: String = "",
     val archived: Boolean = false,
+    /** Packaging image shown in the editor: the stored one, a new pick, or none. */
+    val imagePath: String? = null,
+    val isImageLoading: Boolean = false,
+    /** The picked image could not be read or stored. */
+    val imageFailed: Boolean = false,
     val nameError: ValidationIssue? = null,
     val energyError: ValidationIssue? = null,
     /** Non-null while the "unusually high" confirmation is shown. */
@@ -52,11 +59,16 @@ data class FoodEditorUiState(
 class FoodEditorViewModel(
     private val repository: FoodRepository,
     private val foodId: Long?,
+    private val imageImporter: ImageImporter,
     /** Decimal separator used when showing a stored energy value for editing. */
     private val decimalSeparator: Char = '.'
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FoodEditorUiState(isEditing = foodId != null, isLoading = foodId != null))
     val uiState: StateFlow<FoodEditorUiState> = _uiState.asStateFlow()
+
+    /** The image the stored food points to; any other image shown is an unsaved pick. */
+    private var storedImagePath: String? = null
+    private var saved = false
 
     init {
         if (foodId != null) load(foodId)
@@ -77,9 +89,11 @@ class FoodEditorViewModel(
                 unit = food.unit,
                 energy = food.energyKcal?.let { energy -> decimalInputText(energy, decimalSeparator) }.orEmpty(),
                 notes = food.notes.orEmpty(),
-                archived = food.archived
+                archived = food.archived,
+                imagePath = food.imagePath
             )
         }
+        storedImagePath = food.imagePath
     }
 
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value, nameError = null) }
@@ -91,6 +105,47 @@ class FoodEditorViewModel(
     fun onEnergyChange(value: String) = _uiState.update { it.copy(energy = value, energyError = null) }
 
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
+
+    /** [uri] comes from the Photo Picker; the image is stored now and used when the food is saved. */
+    fun onImagePicked(uri: String) {
+        if (!_uiState.value.canAct()) return
+        _uiState.update { it.copy(isWorking = true, isImageLoading = true, imageFailed = false) }
+        viewModelScope.launch {
+            val path = try {
+                imageImporter.import(uri)
+            } catch (e: IOException) {
+                null
+            } catch (e: SecurityException) {
+                null
+            }
+            if (path != null) discardUnsaved(_uiState.value.imagePath)
+            _uiState.update {
+                it.copy(
+                    isWorking = false,
+                    isImageLoading = false,
+                    imagePath = path ?: it.imagePath,
+                    imageFailed = path == null
+                )
+            }
+        }
+    }
+
+    /** Removes the image from the food; the stored file goes only when the food is saved. */
+    fun onRemoveImage() {
+        val state = _uiState.value
+        if (!state.canAct()) return
+        discardUnsaved(state.imagePath)
+        _uiState.update { it.copy(imagePath = null, imageFailed = false) }
+    }
+
+    /** An unsaved pick is deleted when the editor closes without saving it. */
+    override fun onCleared() {
+        if (!saved) discardUnsaved(_uiState.value.imagePath)
+    }
+
+    private fun discardUnsaved(path: String?) {
+        if (path != null && path != storedImagePath) repository.discardImage(path)
+    }
 
     /** Validates; saves directly, or asks for confirmation when the energy is unusually high. */
     fun onSave() {
@@ -171,8 +226,11 @@ class FoodEditorViewModel(
     fun onLoggedDismiss() = _uiState.update { it.copy(loggedEntryCount = null) }
 
     private fun save(state: FoodEditorUiState, energy: Double?) {
-        val input = FoodInput(state.name, state.brand, state.unit, energy, state.notes)
-        runAndFinish { if (foodId == null) repository.addFood(input) else repository.updateFood(foodId, input) }
+        val input = FoodInput(state.name, state.brand, state.unit, energy, state.notes, state.imagePath)
+        runAndFinish {
+            if (foodId == null) repository.addFood(input) else repository.updateFood(foodId, input)
+            saved = true
+        }
     }
 
     private fun runAndFinish(action: suspend () -> Unit) {
@@ -211,9 +269,11 @@ class FoodEditorViewModel(
         fun factory(decimalSeparator: Char) = viewModelFactory {
             initializer {
                 val handle: SavedStateHandle = createSavedStateHandle()
+                val container = (this[APPLICATION_KEY] as MyCatPalApplication).container
                 FoodEditorViewModel(
-                    repository = (this[APPLICATION_KEY] as MyCatPalApplication).container.foodRepository,
+                    repository = container.foodRepository,
                     foodId = handle.get<Long>(FOOD_ID_ARG),
+                    imageImporter = container.imageImporter,
                     decimalSeparator = decimalSeparator
                 )
             }

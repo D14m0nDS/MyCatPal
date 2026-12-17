@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -36,6 +38,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mycatpal.app.R
 import com.mycatpal.app.domain.Food
 import com.mycatpal.app.domain.FoodUnit
+import com.mycatpal.app.ui.FoodImage
+import com.mycatpal.app.ui.currentLocale
 import com.mycatpal.app.ui.energyDensityText
 import com.mycatpal.app.ui.theme.MyCatPalTheme
 
@@ -129,6 +133,7 @@ fun FoodsScreen(
 private fun FoodRow(food: Food, onClick: () -> Unit) {
     val energy = food.energyKcal
     ListItem(
+        leadingContent = { FoodThumbnail(food) },
         headlineContent = { Text(food.name) },
         supportingContent = {
             val details = listOfNotNull(food.brand, energy?.let { energyDensityText(food.unit, it) })
@@ -151,6 +156,31 @@ private fun FoodRow(food: Food, onClick: () -> Unit) {
         modifier = Modifier.clickable(onClick = onClick)
     )
 }
+
+/** The packaging photo, or the name's first letter so every row lines up. */
+@Composable
+private fun FoodThumbnail(food: Food) {
+    val path = food.imagePath
+    if (path != null) {
+        FoodImage(path = path, contentDescription = null, size = THUMBNAIL_SIZE)
+        return
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(8),
+        modifier = Modifier.size(THUMBNAIL_SIZE)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = food.name.trim().take(1).uppercase(currentLocale()),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private val THUMBNAIL_SIZE = 48.dp
 
 @Composable
 private fun Badge(textRes: Int, color: Color) {
