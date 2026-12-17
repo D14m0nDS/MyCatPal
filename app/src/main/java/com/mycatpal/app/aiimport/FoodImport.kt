@@ -108,13 +108,6 @@ fun encodeFoodImport(food: FoodImport): String = strictJson.encodeToString(
     )
 )
 
-/** Chat apps often wrap JSON in a Markdown code fence; only that wrapper is removed. */
-private fun withoutCodeFence(text: String): String {
-    val trimmed = text.trim()
-    if (!trimmed.startsWith("```") || !trimmed.endsWith("```") || trimmed.length < 6) return trimmed
-    return trimmed.removeSuffix("```").substringAfter('\n', missingDelimiterValue = "").trim()
-}
-
 private fun invalid(kind: FoodImportIssue.Kind) = FoodImportResult.Invalid(FoodImportIssue(kind))
 
 private fun unitToken(unit: FoodUnit) = when (unit) {

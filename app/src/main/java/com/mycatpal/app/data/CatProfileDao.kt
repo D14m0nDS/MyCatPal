@@ -17,4 +17,11 @@ interface CatProfileDao {
     /** Creates or replaces the single row; callers always pass [CatProfileEntity.SINGLE_ID]. */
     @Upsert
     suspend fun upsert(profile: CatProfileEntity)
+
+    /** Sets only the target, its source and the time; returns 0 when there is no profile yet. */
+    @Query(
+        "UPDATE cat_profile SET daily_target_kcal = :kcal, target_source = :source, updated_at = :updatedAt " +
+            "WHERE id = ${CatProfileEntity.SINGLE_ID}"
+    )
+    suspend fun updateTarget(kcal: Double, source: String, updatedAt: Long): Int
 }

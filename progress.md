@@ -1,36 +1,49 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M10 done (AI food import), not yet committed. M9 done (2c7495d), M8 done (c2f2168),
-  M7 done (8bd967f), M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca),
-  M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to
-  2c7495d.
-- **Next**: commit M10, then start M11 (AI daily target estimate).
-- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M10):
-  - `./gradlew spotlessApply`: BUILD SUCCESSFUL; `./gradlew spotlessCheck`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 317 passed, 0 failed (M9's 278 + FoodImportTest 22,
-    FoodPromptTest 7, AiAssistantViewModelTest 5, FoodEditorViewModelTest +5; BackupJsonTest
-    unchanged and green after the strict JSON helpers moved to `json/StrictJson.kt`)
+- **Phase**: M11 done (AI daily target estimate), not yet committed. M10 done (254dfc7), M9 done
+  (2c7495d), M8 done (c2f2168), M7 done (8bd967f), M6 done (6915da2), M5 done (f335111), M4 done
+  (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub
+  `origin/main` (D14m0nDS/MyCatPal) up to 254dfc7.
+- **Next**: commit M11, then start M12 (MVP finish + install on own phone).
+- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M11):
+  - `./gradlew spotlessApply`: BUILD SUCCESSFUL
+  - `./gradlew testDebugUnitTest`: 352 passed, 0 failed (M10's 317 + TargetImportTest 16,
+    TargetPromptTest 7, ProfileRepositoryTest +3, AiAssistantViewModelTest +9)
   - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3)
-  - `./gradlew lintDebug`: 0 errors, same 3 warnings as M9 (GradleDependency, NewerVersionAvailable,
+  - `./gradlew lintDebug`: 0 errors, same 3 warnings (GradleDependency, NewerVersionAvailable,
     MissingApplicationIcon)
-  - `./gradlew connectedDebugAndroidTest`: not run (no change under `data/` or `app/schemas/`)
-  - `./gradlew installDebug`, then by hand on the emulator (Bulgarian UI): Today ⋮ → AI assistant
-    shows the disclaimer and the prompt; Copy prompt → pasted into the answer field (clipboard
-    works); Review food with that text → inline "not a single JSON object … Nothing was saved";
-    a typed valid answer (g, 700 kcal/100 g) → review editor filled in, notice shown, no image
-    section; Back → AI screen with the answer kept; Save → "unusually high" confirmation → saved,
-    Foods list shows it.
-  - Owner verified on the emulator with a real AI chat and the option B prompt (2026-12-17).
-  - `/check` (2026-12-17): `spotlessCheck` BUILD SUCCESSFUL; `testDebugUnitTest --rerun-tasks`
-    317 passed, 0 failed; `assembleDebug` BUILD SUCCESSFUL; `lintDebug` 0 errors, same 3 warnings;
-    `connectedDebugAndroidTest` skipped (no change under `data/` or `app/schemas/`); diff review
-    found nothing to fix.
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 35 passed, 0 failed
+    (CatProfileDaoTest +2 for `updateTarget`); wiped the emulator app data
+  - `./gradlew installDebug`, then by hand on the emulator (Bulgarian UI): AI assistant without a
+    profile → "save the profile first" + Open cat profile; saved name, 4.2 kg, neutered, normal →
+    back on the AI screen with the target prompt (age unknown, 4.2 kg, yes, normal, notes none);
+    typed answer 215.4 (range 190–240, three assumptions, caveat) → review card with
+    editable 215,4, range, assumptions, caveat and vet notice; Set as daily target → "Daily target
+    set to 215 kcal", Today shows target 215, profile shows source AI estimate with name, weight,
+    neutered and activity unchanged; typed 220 in the profile → source "entered by hand", saved,
+    Today shows 220.
+  - Owner's first try with a real AI answer: after "Review estimate" the button greyed out and
+    nothing seemed to happen; the review card had opened below the visible part of the screen.
+    Fixed: the review card and the saved message scroll into view when they appear
+    (`BringIntoViewRequester`). Retried on the emulator with the owner's answer (246, range
+    205–287): the card scrolls into view, accept shows "Daily target set to 246 kcal" on screen.
+    Then `spotlessCheck` BUILD SUCCESSFUL, unit tests 352/0, `lintDebug` same 3 warnings.
+  - `/check` (2026-12-17): `spotlessCheck` BUILD SUCCESSFUL; unit tests (`--rerun-tasks`) 352/0;
+    `assembleDebug` BUILD SUCCESSFUL; `lintDebug` 0 errors, same 3 warnings;
+    `connectedDebugAndroidTest` 35 passed, 0 failed (wiped the emulator app data; reinstalled).
+    Review fix: editing the target answer while a review was open kept the old estimate, so
+    "Set as daily target" would have saved it; a changed answer now closes the review (new
+    `AiAssistantViewModelTest` case, seen failing first). Then `spotlessCheck` first failed on the
+    test file (line endings after a shell edit), fixed with `spotlessApply`; after that
+    `spotlessCheck` BUILD SUCCESSFUL, unit tests 353/0, `assembleDebug` BUILD SUCCESSFUL,
+    `lintDebug` same 3 warnings.
 - **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`). The midnight
   rollover on Today is covered only by `TodayViewModelTest`. M9: only PNG screenshots were tried;
   a rotated camera JPEG (EXIF orientation, applied by `ImageDecoder`) and a transparent PNG (drawn
   on white) were not tried on the device. M10: a draft and a piece food were tried only in unit
-  tests.
+  tests. M11: an invalid target answer and
+  the "changed by hand" hint in the review were tried only in unit tests.
 - **Known limitation** (found in M8 `/check`, not fixed): the meal editor accepts any finite
   amount, so an absurd amount (~300 digits) gives an infinite kcal that is saved; a backup holding
   such an entry is refused on import. Candidate for M12's empty/error-state pass (an upper amount
@@ -208,6 +221,26 @@
   missing moisture 80 wet / 10 dry); an estimate is always unit g. `notes` starts with the source
   (`source: label`, `source: <web address>`, `source: estimate from analytical constituents`).
   No value → both energy fields null → draft. The JSON contract itself is unchanged.
+- 2026-12-17 **Target JSON contract** `mycatpal.target` **v1** (M11, `aiimport/TargetImportDto.kt`,
+  prompt in `domain/TargetPrompt.kt`): `{"schema":"mycatpal.target","version":1,
+  "daily_kcal_estimate","range_low","range_high","assumptions":[…],"caveats"}` as in SPEC §7.
+  Required keys: schema, version, daily_kcal_estimate; the range ends, assumptions and caveats may
+  be missing or null. Same strictness as the food contract (no unknown keys, no quoted numbers, no
+  NaN/Infinity/overflow; a code fence is removed). The estimate and each range end pass
+  `validateDailyTarget` (finite, > 0); a range must contain the estimate (range_low ≤ estimate ≤
+  range_high; one end alone is allowed), else refused. Assumptions are trimmed, blank ones dropped.
+  Free text is shown as plain text.
+- 2026-12-17 M11 flow: the target section of the AI assistant needs a saved profile (the target
+  lives in it); without one it offers "Open cat profile", and saving the profile returns to the AI
+  screen (the profile route now pops only itself). The prompt (English only, like the food one)
+  lists age (years and months from the birth date), weight, neutered, activity and the owner's
+  notes, with "unknown"/"none" for missing fields; the cat's name and the current target are left
+  out. The review card shows the estimate in an editable field, the range, assumptions, caveats
+  and a vet notice; "Set as daily target" calls `ProfileRepository.setTarget`, a DAO `UPDATE` of
+  only `daily_target_kcal`, `target_source` and `updated_at` (other fields are never written).
+  Source AI_ESTIMATE while the number is the AI's own, MANUAL if the user changed it in the review
+  (`targetSourceAfterEdit`, the same rule as the profile form). The target stays editable in the
+  profile.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -293,7 +326,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Tests: prompt contains schema/version, full parser matrix (see `.claude/rules/tests.md`).
   - Emulator: run the prompt in an external chat, paste the answer, review and save; paste
     invalid JSON and see a clear error.
-- [ ] **M11 — AI daily target estimate**
+- [x] **M11 — AI daily target estimate**
   - Prompt built from profile; parse `mycatpal.target` v1; review with assumptions/caveats and
     vet disclaimer; accept sets target (source AI_ESTIMATE) without touching profile fields;
     target stays manually editable.
@@ -361,3 +394,11 @@ Daily real use can start after **M5**; from then on every schema change must mig
   estimate, source in `notes`); 3 new prompt tests seen failing first. Unit tests 317/0,
   `assembleDebug` and `spotlessCheck` BUILD SUCCESSFUL, `lintDebug` same 3 warnings.
 - 2026-12-17 — M10 verified by the owner with a real AI chat; `/check` passed with no fixes.
+- 2026-12-17 — M11 implemented: target prompt from the profile, strict `mycatpal.target` v1 parser
+  with the full test matrix, target section in the AI assistant (needs a profile), review card
+  with editable estimate and vet notice, accept writes only the target and its source (new DAO
+  update + tests). Checks green (352 unit, 35 instrumented); tried on the emulator with a typed
+  answer.
+- 2026-12-17 — M11: the owner tried a real AI answer and found the review opening off screen
+  (fixed: it scrolls into view); `/check` passed with one review fix (stale review after editing
+  the answer).

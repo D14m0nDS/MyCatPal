@@ -8,7 +8,9 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileRepositoryTest {
@@ -92,5 +94,41 @@ class ProfileRepositoryTest {
         repository.saveProfile(minimal)
 
         assertEquals(minimal, repository.getProfile())
+    }
+
+    // Accepting an AI estimate (M11)
+
+    @Test
+    fun `setting the target changes only the target and its source`() = runTest {
+        repository.saveProfile(full)
+        now = 2_000L
+
+        val saved = repository.setTarget(245.5, TargetSource.AI_ESTIMATE)
+
+        assertTrue(saved)
+        assertEquals(
+            full.copy(dailyTargetKcal = 245.5, targetSource = TargetSource.AI_ESTIMATE),
+            repository.getProfile()
+        )
+        assertEquals(2_000L, dao.profile.value!!.updatedAt)
+    }
+
+    @Test
+    fun `setting the target keeps empty profile fields empty`() = runTest {
+        val sparse = CatProfile("Mia", null, null, null, null, null, null, null)
+        repository.saveProfile(sparse)
+
+        repository.setTarget(200.0, TargetSource.AI_ESTIMATE)
+
+        assertEquals(
+            sparse.copy(dailyTargetKcal = 200.0, targetSource = TargetSource.AI_ESTIMATE),
+            repository.getProfile()
+        )
+    }
+
+    @Test
+    fun `setting the target without a profile saves nothing`() = runTest {
+        assertFalse(repository.setTarget(200.0, TargetSource.AI_ESTIMATE))
+        assertNull(repository.getProfile())
     }
 }

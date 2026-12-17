@@ -73,7 +73,8 @@ fun AppNavHost() {
             )
         }
         composable(Routes.PROFILE) {
-            ProfileRoute(onDone = backToToday)
+            // Opened from Today or from the AI assistant; pops only itself, so a second call does nothing.
+            ProfileRoute(onDone = { navController.popBackStack(Routes.PROFILE, inclusive = true) })
         }
         composable(Routes.BACKUP) {
             BackupRoute(onBack = backToToday)
@@ -81,7 +82,8 @@ fun AppNavHost() {
         composable(Routes.AI_ASSISTANT) {
             AiAssistantRoute(
                 onBack = backToToday,
-                onReviewFood = { navController.navigate(Routes.reviewAiFood(it)) }
+                onReviewFood = { navController.navigate(Routes.reviewAiFood(it)) },
+                onOpenProfile = { navController.navigate(Routes.PROFILE) }
             )
         }
         composable(

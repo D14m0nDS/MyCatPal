@@ -188,4 +188,26 @@
     <string name="ai_error_energy">Energy value: %1$s Nothing was saved.</string>
     <string name="ai_review_title">Review imported food</string>
     <string name="ai_review_notice">Filled in from an AI answer. Check every field against the package, then tap Save. Nothing is saved before that.</string>
+    <string name="ai_target_title">Daily target estimate</string>
+    <string name="ai_target_steps">1. Copy the prompt. It is built from the cat profile, without the cat\'s name.\n2. Paste it into an AI chat.\n3. Paste the JSON answer below and review the estimate.</string>
+    <string name="ai_target_needs_profile">The estimate is built from the cat profile. Save the profile first.</string>
+    <string name="ai_open_profile">Open cat profile</string>
+    <string name="ai_target_clip_label">MyCatPal target prompt</string>
+    <string name="ai_review_target">Review estimate</string>
+    <string name="ai_target_review_title">AI estimate</string>
+    <string name="ai_target_kcal_label">Daily target, kcal</string>
+    <string name="ai_target_edited_hint">Changed by hand: it will be saved as entered by hand.</string>
+    <string name="ai_target_range">Range: %1$s–%2$s kcal per day</string>
+    <string name="ai_target_range_low">At least %1$s kcal per day</string>
+    <string name="ai_target_range_high">At most %1$s kcal per day</string>
+    <string name="ai_target_assumptions">Assumptions</string>
+    <string name="ai_target_caveats">Caveats</string>
+    <string name="ai_target_vet_notice">This is an estimate, not veterinary advice. Your vet\'s guidance always comes first. Accepting changes only the daily target; you can change it any time in the cat profile.</string>
+    <string name="ai_target_accept">Set as daily target</string>
+    <string name="ai_target_accepted">Daily target set to %1$s kcal. You can change it in the cat profile.</string>
+    <string name="ai_target_error_schema">This JSON is not a MyCatPal target estimate (schema must be \"mycatpal.target\"). Nothing was saved.</string>
+    <string name="ai_target_error_version">This estimate format version is not supported. Copy the prompt again and ask for a new answer. Nothing was saved.</string>
+    <string name="ai_target_error_estimate">Daily estimate: %1$s Nothing was saved.</string>
+    <string name="ai_target_error_range">The range must contain positive numbers. Nothing was saved.</string>
+    <string name="ai_target_error_contradictory">The range does not contain the estimate (range_low ≤ daily_kcal_estimate ≤ range_high). Nothing was saved.</string>
 </resources>

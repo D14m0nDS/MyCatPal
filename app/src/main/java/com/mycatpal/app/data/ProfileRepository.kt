@@ -1,6 +1,9 @@
 package com.mycatpal.app.data
 
 import com.mycatpal.app.domain.CatProfile
+import com.mycatpal.app.domain.TargetSource
+import com.mycatpal.app.domain.ValidationResult
+import com.mycatpal.app.domain.validateDailyTarget
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +28,15 @@ class ProfileRepository(private val dao: CatProfileDao, private val clock: () ->
             updatedAt = clock()
         )
     )
+
+    /**
+     * Sets only the daily target and its source, e.g. when an AI estimate is accepted (SPEC §7);
+     * every other profile field stays as stored. Returns false when there is no profile yet.
+     */
+    suspend fun setTarget(kcal: Double, source: TargetSource): Boolean {
+        require(validateDailyTarget(kcal) == ValidationResult.Ok) { "Invalid daily target $kcal" }
+        return dao.updateTarget(kcal, ProfileColumns.toColumn(source), clock()) > 0
+    }
 }
 
 private fun CatProfileEntity.toDomain() = CatProfile(

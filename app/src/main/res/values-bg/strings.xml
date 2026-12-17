@@ -186,4 +186,26 @@
     <string name="ai_error_energy">Енергийна стойност: %1$s Нищо не е запазено.</string>
     <string name="ai_review_title">Преглед на импортирана храна</string>
     <string name="ai_review_notice">Попълнено от отговор на AI. Провери всяко поле спрямо опаковката и натисни „Запази“. Дотогава нищо не се записва.</string>
+    <string name="ai_target_title">Оценка на дневната цел</string>
+    <string name="ai_target_steps">1. Копирай промпта. Той е съставен от профила на котката, без името ѝ.\n2. Постави го в AI чат.\n3. Постави JSON отговора тук и прегледай оценката.</string>
+    <string name="ai_target_needs_profile">Оценката се съставя от профила на котката. Първо запази профила.</string>
+    <string name="ai_open_profile">Отвори профила на котката</string>
+    <string name="ai_target_clip_label">Промпт за дневна цел MyCatPal</string>
+    <string name="ai_review_target">Прегледай оценката</string>
+    <string name="ai_target_review_title">Оценка от AI</string>
+    <string name="ai_target_kcal_label">Дневна цел, ккал</string>
+    <string name="ai_target_edited_hint">Променена на ръка: ще се запази като въведена на ръка.</string>
+    <string name="ai_target_range">Диапазон: %1$s–%2$s ккал на ден</string>
+    <string name="ai_target_range_low">Поне %1$s ккал на ден</string>
+    <string name="ai_target_range_high">Най-много %1$s ккал на ден</string>
+    <string name="ai_target_assumptions">Допускания</string>
+    <string name="ai_target_caveats">Предупреждения</string>
+    <string name="ai_target_vet_notice">Това е оценка, а не ветеринарен съвет. Указанията на ветеринарния лекар винаги са с предимство. Приемането променя само дневната цел; можеш да я промениш по всяко време в профила на котката.</string>
+    <string name="ai_target_accept">Задай като дневна цел</string>
+    <string name="ai_target_accepted">Дневната цел е %1$s ккал. Можеш да я промениш в профила на котката.</string>
+    <string name="ai_target_error_schema">Този JSON не е оценка на цел за MyCatPal (schema трябва да е \"mycatpal.target\"). Нищо не е запазено.</string>
+    <string name="ai_target_error_version">Тази версия на формата за оценка не се поддържа. Копирай промпта отново и поискай нов отговор. Нищо не е запазено.</string>
+    <string name="ai_target_error_estimate">Дневна оценка: %1$s Нищо не е запазено.</string>
+    <string name="ai_target_error_range">Диапазонът трябва да съдържа положителни числа. Нищо не е запазено.</string>
+    <string name="ai_target_error_contradictory">Диапазонът не съдържа оценката (range_low ≤ daily_kcal_estimate ≤ range_high). Нищо не е запазено.</string>
 </resources>

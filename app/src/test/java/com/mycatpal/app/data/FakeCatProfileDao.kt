@@ -15,4 +15,10 @@ class FakeCatProfileDao : CatProfileDao {
         check(profile.id == CatProfileEntity.SINGLE_ID) { "Only the single profile row exists" }
         this.profile.value = profile
     }
+
+    override suspend fun updateTarget(kcal: Double, source: String, updatedAt: Long): Int {
+        val current = profile.value ?: return 0
+        profile.value = current.copy(dailyTargetKcal = kcal, targetSource = source, updatedAt = updatedAt)
+        return 1
+    }
 }

@@ -76,4 +76,20 @@ class CatProfileDaoTest {
             assertEquals(1, c.getInt(0))
         }
     }
+
+    @Test
+    fun `updating the target changes only the target columns and the time`() = runTest {
+        dao.upsert(profile)
+
+        val rows = dao.updateTarget(250.0, "AI_ESTIMATE", 20L)
+
+        assertEquals(1, rows)
+        assertEquals(profile.copy(dailyTargetKcal = 250.0, targetSource = "AI_ESTIMATE", updatedAt = 20L), dao.get())
+    }
+
+    @Test
+    fun `updating the target without a profile changes nothing`() = runTest {
+        assertEquals(0, dao.updateTarget(250.0, "AI_ESTIMATE", 20L))
+        assertNull(dao.get())
+    }
 }
