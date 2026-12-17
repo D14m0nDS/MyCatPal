@@ -165,4 +165,25 @@
     <string name="food_image_remove">Премахни снимката</string>
     <string name="food_image_failed">Снимката не можа да се зареди. Опитай с друга.</string>
     <string name="food_image_description">Снимка на опаковката</string>
+
+    <!-- AI assistant -->
+    <string name="ai_title">AI помощник</string>
+    <string name="ai_disclaimer">Отговорите на AI може да са грешни. Провери всяка стойност спрямо опаковката, преди да запазиш. Съветът на ветеринарния лекар винаги е с предимство.</string>
+    <string name="ai_food_title">Храна от опаковка</string>
+    <string name="ai_food_steps">1. Копирай промпта.\n2. Постави го в AI чат и прикачи снимки на опаковката (отпред и етикета). AI взима калориите от етикета, от официални данни онлайн или ги изчислява от аналитичните съставки.\n3. Постави JSON отговора тук и прегледай храната.</string>
+    <string name="ai_prompt_label">Промпт (на английски, за AI)</string>
+    <string name="ai_copy_prompt">Копирай промпта</string>
+    <string name="ai_prompt_clip_label">Промпт за храна MyCatPal</string>
+    <string name="ai_answer_label">Отговор от AI (JSON)</string>
+    <string name="ai_review_food">Прегледай храната</string>
+    <string name="ai_error_not_json">Това не е един JSON обект. Постави само JSON частта от отговора. Нищо не е запазено.</string>
+    <string name="ai_error_schema">Този JSON не е храна за MyCatPal (schema трябва да е \"mycatpal.food\"). Нищо не е запазено.</string>
+    <string name="ai_error_version">Тази версия на формата за храна не се поддържа. Копирай промпта отново и поискай нов отговор. Нищо не е запазено.</string>
+    <string name="ai_error_fields">В JSON има липсващи, непознати или с грешен тип полета. Нищо не е запазено.</string>
+    <string name="ai_error_contradictory">Полето за енергия не отговаря на мерната единица: kcal_per_100 е за g и ml, kcal_per_piece е за piece. Нищо не е запазено.</string>
+    <string name="ai_error_unit">Непозната мерна единица. Трябва да е g, ml или piece. Нищо не е запазено.</string>
+    <string name="ai_error_name">Липсва име на храната. Нищо не е запазено.</string>
+    <string name="ai_error_energy">Енергийна стойност: %1$s Нищо не е запазено.</string>
+    <string name="ai_review_title">Преглед на импортирана храна</string>
+    <string name="ai_review_notice">Попълнено от отговор на AI. Провери всяко поле спрямо опаковката и натисни „Запази“. Дотогава нищо не се записва.</string>
 </resources>

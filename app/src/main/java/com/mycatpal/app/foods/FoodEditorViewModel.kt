@@ -8,6 +8,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mycatpal.app.MyCatPalApplication
+import com.mycatpal.app.aiimport.FoodImport
+import com.mycatpal.app.aiimport.FoodImportResult
+import com.mycatpal.app.aiimport.decodeFoodImport
 import com.mycatpal.app.data.FoodRepository
 import com.mycatpal.app.data.ImageImporter
 import com.mycatpal.app.domain.FoodInput
@@ -28,6 +31,8 @@ import kotlinx.coroutines.launch
 data class FoodEditorUiState(
     /** True when editing an existing food, false when adding a new one. */
     val isEditing: Boolean = false,
+    /** A new food filled in from an AI answer: the user reviews every field before saving. */
+    val isAiReview: Boolean = false,
     val isLoading: Boolean = false,
     val name: String = "",
     val brand: String = "",
@@ -61,7 +66,9 @@ class FoodEditorViewModel(
     private val foodId: Long?,
     private val imageImporter: ImageImporter,
     /** Decimal separator used when showing a stored energy value for editing. */
-    private val decimalSeparator: Char = '.'
+    private val decimalSeparator: Char = '.',
+    /** Add mode only: values from a validated AI answer (SPEC §3.6) to review; nothing is saved yet. */
+    aiFood: FoodImport? = null
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FoodEditorUiState(isEditing = foodId != null, isLoading = foodId != null))
     val uiState: StateFlow<FoodEditorUiState> = _uiState.asStateFlow()
@@ -71,7 +78,20 @@ class FoodEditorViewModel(
     private var saved = false
 
     init {
-        if (foodId != null) load(foodId)
+        if (foodId != null) {
+            load(foodId)
+        } else if (aiFood != null) {
+            _uiState.update {
+                it.copy(
+                    isAiReview = true,
+                    name = aiFood.name,
+                    brand = aiFood.brand.orEmpty(),
+                    unit = aiFood.unit,
+                    energy = aiFood.energyKcal?.let { energy -> decimalInputText(energy, decimalSeparator) }.orEmpty(),
+                    notes = aiFood.notes.orEmpty()
+                )
+            }
+        }
     }
 
     private fun load(id: Long) = viewModelScope.launch {
@@ -266,6 +286,9 @@ class FoodEditorViewModel(
         /** Navigation argument holding the id of the food to edit; absent when adding. */
         const val FOOD_ID_ARG = "foodId"
 
+        /** Navigation argument holding a validated AI food as `mycatpal.food` JSON; add mode only. */
+        const val AI_FOOD_ARG = "aiFood"
+
         fun factory(decimalSeparator: Char) = viewModelFactory {
             initializer {
                 val handle: SavedStateHandle = createSavedStateHandle()
@@ -274,7 +297,10 @@ class FoodEditorViewModel(
                     repository = container.foodRepository,
                     foodId = handle.get<Long>(FOOD_ID_ARG),
                     imageImporter = container.imageImporter,
-                    decimalSeparator = decimalSeparator
+                    decimalSeparator = decimalSeparator,
+                    aiFood = handle.get<String>(AI_FOOD_ARG)?.let {
+                        (decodeFoodImport(it) as? FoodImportResult.Valid)?.food
+                    }
                 )
             }
         }

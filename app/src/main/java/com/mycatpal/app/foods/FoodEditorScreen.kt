@@ -77,8 +77,9 @@ data class FoodEditorActions(
     val onLoggedDismiss: () -> Unit = {}
 )
 
+/** [onDone] runs after a save or delete; [onBack] when the user leaves without saving. */
 @Composable
-fun FoodEditorRoute(onDone: () -> Unit) {
+fun FoodEditorRoute(onDone: () -> Unit, onBack: () -> Unit = onDone) {
     val separator = DecimalFormatSymbols.getInstance(currentLocale()).decimalSeparator
     val viewModel: FoodEditorViewModel = viewModel(factory = FoodEditorViewModel.factory(separator))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,7 +90,7 @@ fun FoodEditorRoute(onDone: () -> Unit) {
     FoodEditorScreen(
         state = state,
         actions = FoodEditorActions(
-            onBack = onDone,
+            onBack = onBack,
             onNameChange = viewModel::onNameChange,
             onBrandChange = viewModel::onBrandChange,
             onUnitChange = viewModel::onUnitChange,
@@ -120,7 +121,12 @@ fun FoodEditorScreen(state: FoodEditorUiState, actions: FoodEditorActions, modif
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(if (state.isEditing) R.string.edit_food_title else R.string.add_food_title))
+                    val title = when {
+                        state.isEditing -> R.string.edit_food_title
+                        state.isAiReview -> R.string.ai_review_title
+                        else -> R.string.add_food_title
+                    }
+                    Text(stringResource(title))
                 },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
@@ -150,8 +156,16 @@ fun FoodEditorScreen(state: FoodEditorUiState, actions: FoodEditorActions, modif
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (state.isAiReview) {
+                Text(
+                    text = stringResource(R.string.ai_review_notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             FoodFields(state, actions)
-            PackagingImage(state, actions)
+            // Packaging images are never part of the AI flow (SPEC §3.6); one can be added later.
+            if (!state.isAiReview) PackagingImage(state, actions)
             Button(onClick = actions.onSave, enabled = !state.isWorking, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.add_food_save))
             }

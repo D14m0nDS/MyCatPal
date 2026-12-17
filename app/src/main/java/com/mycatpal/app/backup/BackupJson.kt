@@ -20,21 +20,17 @@ import com.mycatpal.app.domain.validateFoodEnergy
 import com.mycatpal.app.domain.validateFoodName
 import com.mycatpal.app.domain.validateLogDate
 import com.mycatpal.app.domain.validateWeight
+import com.mycatpal.app.json.hasInt
+import com.mycatpal.app.json.hasStrictTypes
+import com.mycatpal.app.json.hasString
+import com.mycatpal.app.json.parseJsonObject
+import com.mycatpal.app.json.strictJson
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 
 const val BACKUP_SCHEMA = "mycatpal.backup"
 const val BACKUP_VERSION = 1
@@ -59,14 +55,8 @@ sealed interface BackupDecodeResult {
     data class Invalid(val issue: BackupIssue) : BackupDecodeResult
 }
 
-private val json = Json {
-    ignoreUnknownKeys = false
-    isLenient = false
-    explicitNulls = true
-    coerceInputValues = false
-    allowSpecialFloatingPointValues = false
-    prettyPrint = true
-}
+/** Backups are written readable; reading uses the same strict rules as any untrusted JSON. */
+private val json = Json(from = strictJson) { prettyPrint = true }
 
 fun encodeBackup(backup: BackupFileDto): String = json.encodeToString(BackupFileDto.serializer(), backup)
 
@@ -75,20 +65,9 @@ fun encodeBackup(backup: BackupFileDto): String = json.encodeToString(BackupFile
  * The schema and version are checked first, so a newer file is reported as such.
  */
 fun decodeBackup(text: String, today: LocalDate): BackupDecodeResult {
-    val root = try {
-        json.parseToJsonElement(text)
-    } catch (e: SerializationException) {
-        return invalid(BackupIssue.Kind.NOT_A_BACKUP)
-    } as? JsonObject ?: return invalid(BackupIssue.Kind.NOT_A_BACKUP)
-
-    val schema = root["schema"] as? JsonPrimitive
-    if (schema == null || !schema.isString || schema.content != BACKUP_SCHEMA) {
-        return invalid(BackupIssue.Kind.UNKNOWN_SCHEMA)
-    }
-    val version = root["version"] as? JsonPrimitive
-    if (version == null || version.isString || version.intOrNull != BACKUP_VERSION) {
-        return invalid(BackupIssue.Kind.UNSUPPORTED_VERSION)
-    }
+    val root = parseJsonObject(text) ?: return invalid(BackupIssue.Kind.NOT_A_BACKUP)
+    if (!root.hasString("schema", BACKUP_SCHEMA)) return invalid(BackupIssue.Kind.UNKNOWN_SCHEMA)
+    if (!root.hasInt("version", BACKUP_VERSION)) return invalid(BackupIssue.Kind.UNSUPPORTED_VERSION)
 
     if (!hasStrictTypes(root, BackupFileDto.serializer().descriptor)) return invalid(BackupIssue.Kind.NOT_A_BACKUP)
     val backup = try {
@@ -100,32 +79,6 @@ fun decodeBackup(text: String, today: LocalDate): BackupDecodeResult {
 }
 
 private fun invalid(kind: BackupIssue.Kind) = BackupDecodeResult.Invalid(BackupIssue(kind))
-
-/**
- * The JSON decoder accepts numbers and booleans written as strings ("85"); a backup must not.
- * Checks every present value against the expected kind; missing keys are left to the decoder.
- */
-private fun hasStrictTypes(element: JsonElement, descriptor: SerialDescriptor): Boolean {
-    if (element is JsonNull) return descriptor.isNullable
-    return when (descriptor.kind) {
-        StructureKind.CLASS ->
-            element is JsonObject &&
-                (0 until descriptor.elementsCount).all { i ->
-                    val value = element[descriptor.getElementName(i)]
-                    value == null || hasStrictTypes(value, descriptor.getElementDescriptor(i))
-                }
-
-        StructureKind.LIST ->
-            element is JsonArray &&
-                element.all { hasStrictTypes(it, descriptor.getElementDescriptor(0)) }
-
-        PrimitiveKind.STRING -> element is JsonPrimitive && element.isString
-
-        is PrimitiveKind -> element is JsonPrimitive && !element.isString
-
-        else -> false
-    }
-}
 
 private fun validate(backup: BackupFileDto, today: LocalDate): BackupIssue? {
     backup.profile?.let { if (!isValidProfile(it, today)) return BackupIssue(BackupIssue.Kind.INVALID_PROFILE) }

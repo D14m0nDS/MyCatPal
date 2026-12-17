@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mycatpal.app.MainDispatcherRule
+import com.mycatpal.app.aiimport.FoodImport
 import com.mycatpal.app.data.FakeFoodDao
 import com.mycatpal.app.data.FoodEntity
 import com.mycatpal.app.data.FoodRepository
@@ -586,4 +587,70 @@ class FoodEditorViewModelTest {
     }
 
     private fun FakeFoodDao.getByIdNow(id: Long) = foods.value.find { it.id == id }
+
+    // AI review (M10)
+
+    private fun reviewViewModel(food: FoodImport, separator: Char = ',') =
+        FoodEditorViewModel(repository, foodId = null, importer, decimalSeparator = separator, aiFood = food)
+
+    @Test
+    fun `an AI food fills the form for review and saves nothing yet`() {
+        val viewModel = reviewViewModel(FoodImport("Chicken pouch", "Brand", FoodUnit.G, 85.5, "Kitten"))
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isAiReview)
+        assertFalse(state.isEditing)
+        assertEquals("Chicken pouch", state.name)
+        assertEquals("Brand", state.brand)
+        assertEquals(FoodUnit.G, state.unit)
+        assertEquals("85,5", state.energy)
+        assertEquals("Kitten", state.notes)
+        assertTrue(dao.foods.value.isEmpty())
+    }
+
+    @Test
+    fun `saving the reviewed AI food stores the edited values`() {
+        val viewModel = reviewViewModel(FoodImport("Chicken pouch", null, FoodUnit.G, 85.0, null))
+        viewModel.onNameChange("Chicken pouch 85 g")
+
+        viewModel.onSave()
+
+        val stored = dao.foods.value.single()
+        assertEquals("Chicken pouch 85 g", stored.name)
+        assertEquals(85.0, stored.energyKcal!!, 0.0)
+        assertNull(stored.imagePath)
+    }
+
+    @Test
+    fun `an AI food without energy is saved as a draft`() {
+        val viewModel = reviewViewModel(FoodImport("Treats", null, FoodUnit.PIECE, null, null))
+        assertEquals("", viewModel.uiState.value.energy)
+
+        viewModel.onSave()
+
+        assertNull(dao.foods.value.single().energyKcal)
+    }
+
+    @Test
+    fun `an unusually high AI energy still needs confirmation`() {
+        val viewModel = reviewViewModel(FoodImport("Dry food", null, FoodUnit.G, 700.0, null))
+
+        viewModel.onSave()
+
+        assertEquals(ValidationIssue.ENERGY_UNUSUALLY_HIGH, viewModel.uiState.value.pendingWarning)
+        assertTrue(dao.foods.value.isEmpty())
+    }
+
+    @Test
+    fun `edit mode ignores an AI food`() {
+        val viewModel = FoodEditorViewModel(
+            repository,
+            foodId = storeFood(),
+            importer,
+            aiFood = FoodImport("Other", null, FoodUnit.ML, 1.0, null)
+        )
+
+        assertFalse(viewModel.uiState.value.isAiReview)
+        assertEquals("Treats", viewModel.uiState.value.name)
+    }
 }

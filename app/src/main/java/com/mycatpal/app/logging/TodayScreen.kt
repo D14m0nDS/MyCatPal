@@ -90,7 +90,8 @@ data class TodayLinks(
     val onOpenHistory: () -> Unit = {},
     val onOpenFoods: () -> Unit = {},
     val onOpenProfile: () -> Unit = {},
-    val onOpenBackup: () -> Unit = {}
+    val onOpenBackup: () -> Unit = {},
+    val onOpenAiAssistant: () -> Unit = {}
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +170,13 @@ private fun TopBarActions(links: TodayLinks) {
                 onClick = {
                     menuOpen = false
                     links.onOpenBackup()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ai_title)) },
+                onClick = {
+                    menuOpen = false
+                    links.onOpenAiAssistant()
                 }
             )
         }

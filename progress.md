@@ -1,39 +1,36 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M9 done (packaging images), not yet committed. M8 done (c2f2168), M7 done (8bd967f),
-  M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca), M2 done (7f70970),
-  M1 done (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to c2f2168.
-- **Next**: commit M9, then start M10 (AI food import).
-- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M9):
-  - `./gradlew spotlessApply`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 277 passed, 0 failed (M8's 246 + ImageSizeTest 9,
-    ImageStoreTest 6, FoodRepositoryTest +7, FoodEditorViewModelTest +9; BackupViewModelTest
-    asserts the image cleanup hook)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3, `image_path` existed
-    since v1)
-  - `./gradlew lintDebug`: 0 errors, 3 warnings (GradleDependency: Compose BOM held back;
-    NewerVersionAvailable: Coil 3.7.0 held back for the same reason; MissingApplicationIcon: icon
-    is M12). Two new `UseKtx` warnings in `ImageImporter` suppressed with a reason.
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 33 passed, 0 failed (FoodDaoTest
-    updated: `updateDetails` now writes the image; new `imagePaths` test); wiped the emulator app
-    data
-  - `./gradlew installDebug`, then by hand on the emulator with two pushed PNG screenshots
-    (1080×2400): add food with photo → stored JPEG 461×1024, thumbnail in the editor and the list;
-    replace + save → old file deleted; pick + Back without saving → the pick deleted, saved photo
-    kept; delete food → its file deleted (`run-as … ls files/images` empty).
-  - `/check` (2026-12-17) after the owner's emulator check: `spotlessCheck` first failed on
-    `FoodDaoTest.kt` (line endings only, after a shell edit), fixed with `spotlessApply`. Review
-    fixes: `FoodInput.imagePath` no longer defaults to null (an update that forgot it would have
-    deleted the photo); the start-up cleanup now only deletes files written before the app
-    started, so a Photo Picker result delivered to a restarted process is not lost (new
-    `ImageStoreTest` case, seen failing first). Then: `spotlessCheck` BUILD SUCCESSFUL, unit tests
-    278/0, `assembleDebug` BUILD SUCCESSFUL, `lintDebug` same 3 warnings,
-    `connectedDebugAndroidTest` 33 passed, 0 failed (wiped the emulator app data again).
+- **Phase**: M10 done (AI food import), not yet committed. M9 done (2c7495d), M8 done (c2f2168),
+  M7 done (8bd967f), M6 done (6915da2), M5 done (f335111), M4 done (723f4fc), M3 done (4d23cca),
+  M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub `origin/main` (D14m0nDS/MyCatPal) up to
+  2c7495d.
+- **Next**: commit M10, then start M11 (AI daily target estimate).
+- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M10):
+  - `./gradlew spotlessApply`: BUILD SUCCESSFUL; `./gradlew spotlessCheck`: BUILD SUCCESSFUL
+  - `./gradlew testDebugUnitTest`: 317 passed, 0 failed (M9's 278 + FoodImportTest 22,
+    FoodPromptTest 7, AiAssistantViewModelTest 5, FoodEditorViewModelTest +5; BackupJsonTest
+    unchanged and green after the strict JSON helpers moved to `json/StrictJson.kt`)
+  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3)
+  - `./gradlew lintDebug`: 0 errors, same 3 warnings as M9 (GradleDependency, NewerVersionAvailable,
+    MissingApplicationIcon)
+  - `./gradlew connectedDebugAndroidTest`: not run (no change under `data/` or `app/schemas/`)
+  - `./gradlew installDebug`, then by hand on the emulator (Bulgarian UI): Today ⋮ → AI assistant
+    shows the disclaimer and the prompt; Copy prompt → pasted into the answer field (clipboard
+    works); Review food with that text → inline "not a single JSON object … Nothing was saved";
+    a typed valid answer (g, 700 kcal/100 g) → review editor filled in, notice shown, no image
+    section; Back → AI screen with the answer kept; Save → "unusually high" confirmation → saved,
+    Foods list shows it.
+  - Owner verified on the emulator with a real AI chat and the option B prompt (2026-12-17).
+  - `/check` (2026-12-17): `spotlessCheck` BUILD SUCCESSFUL; `testDebugUnitTest --rerun-tasks`
+    317 passed, 0 failed; `assembleDebug` BUILD SUCCESSFUL; `lintDebug` 0 errors, same 3 warnings;
+    `connectedDebugAndroidTest` skipped (no change under `data/` or `app/schemas/`); diff review
+    found nothing to fix.
 - **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`). The midnight
   rollover on Today is covered only by `TodayViewModelTest`. M9: only PNG screenshots were tried;
   a rotated camera JPEG (EXIF orientation, applied by `ImageDecoder`) and a transparent PNG (drawn
-  on white) were not tried on the device.
+  on white) were not tried on the device. M10: a draft and a piece food were tried only in unit
+  tests.
 - **Known limitation** (found in M8 `/check`, not fixed): the meal editor accepts any finite
   amount, so an absurd amount (~300 digits) gives an infinite kcal that is saved; a backup holding
   such an entry is refused on import. Candidate for M12's empty/error-state pass (an upper amount
@@ -184,6 +181,33 @@
   touched. `FoodInput.imagePath` is required (no default). The foods list shows a 48 dp thumbnail, or the
   name's first letter on a plain tile so rows line up; the editor shows 96 dp with Add / Replace /
   Remove and an inline error when a picked image cannot be read.
+- 2026-12-17 **Food JSON contract** `mycatpal.food` **v1** (M10, `aiimport/FoodImportDto.kt`,
+  prompt in `domain/FoodPrompt.kt`): one object `{"schema":"mycatpal.food","version":1,"name",
+  "brand","unit":"g|ml|piece","kcal_per_100","kcal_per_piece","notes"}` as in SPEC §7. Required
+  keys: schema, version, name, unit; brand, notes and both energy fields may be missing or null
+  (missing = null). Unknown keys, quoted numbers, NaN/Infinity or overflowing numbers (1e400) are
+  refused. Only the energy field of the unit may be non-null; both null → draft. Name non-blank and
+  energy checked with the manual-input validators (SPEC §6); hard limits refuse the answer,
+  warnings are confirmed in the review editor on Save. A Markdown code fence around the object is
+  removed; any other text around it is refused. Free text is shown as plain text in editable
+  fields. The strict JSON helpers shared with the backup parser moved to `json/StrictJson.kt`.
+- 2026-12-17 M10 flow: the AI assistant screen (Today ⋮ menu) shows a disclaimer, the prompt
+  (English only on purpose, agreed with the owner: it is an instruction for the AI and shows the
+  exact JSON; the steps and messages around it are EN + BG) with Copy, a paste field and "Review
+  food". A valid answer opens the normal food editor in add mode, prefilled (route
+  `foods/review?aiFood=<JSON>`, the food re-encoded as `mycatpal.food` JSON); nothing is saved
+  before the user taps Save. Back returns to the pasted answer; after Save the Foods list opens.
+  The packaging image section is hidden in this review (SPEC §3.6: images are never part of the
+  AI flow); a photo can be added later by editing the food.
+- 2026-12-17 M10 prompt energy sources (agreed with the owner, option B): EU cat food labels
+  rarely print kcal, so the prompt tells the AI, in order: 1) energy on the label (kJ / 4.184);
+  2) online lookup of the exact product (manufacturer page first, then a shop listing; same line,
+  flavour, package size and wet/dry type, else not used); 3) estimate from the analytical
+  constituents with modified Atwater (3.5 × protein + 8.5 × fat + 3.5 × carbohydrate per 100 g;
+  carbohydrate = 100 − protein − fat − fibre − ash − moisture, min 0; missing ash 2.5 wet / 7 dry,
+  missing moisture 80 wet / 10 dry); an estimate is always unit g. `notes` starts with the source
+  (`source: label`, `source: <web address>`, `source: estimate from analytical constituents`).
+  No value → both energy fields null → draft. The JSON contract itself is unchanged.
 
 ## Milestone plan
 Each milestone ends with: `spotlessCheck`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`
@@ -263,7 +287,7 @@ Daily real use can start after **M5**; from then on every schema change must mig
     in foods list and edit screen; delete file on replace/food delete.
   - Tests: target-size calculation, file cleanup logic (JVM with temp dir).
   - Emulator: add, replace and remove a photo; thumbnail shows; old file is gone.
-- [ ] **M10 — AI food import**
+- [x] **M10 — AI food import**
   - Copyable "food from packaging" prompt; paste JSON → parse `mycatpal.food` v1 → editable
     review (same validation and warnings) → explicit save; missing kcal → draft.
   - Tests: prompt contains schema/version, full parser matrix (see `.claude/rules/tests.md`).
@@ -329,3 +353,11 @@ Daily real use can start after **M5**; from then on every schema change must mig
   backup import; domain, file store, repository, ViewModel and DAO tests. Checks green; add,
   replace, unsaved pick and delete tried on the emulator. Owner verified on the emulator; `/check`
   passed (two review fixes, see status).
+- 2026-12-17 — M10 implemented: food prompt (EN only), strict `mycatpal.food` v1 parser with the
+  full test matrix, AI assistant screen in the Today menu (disclaimer, copy prompt, paste, inline
+  errors), review in the prefilled food editor with explicit Save. Checks green; tried on the
+  emulator with a hand-typed answer.
+- 2026-12-17 — M10 prompt changed to option B (label → official data online → modified Atwater
+  estimate, source in `notes`); 3 new prompt tests seen failing first. Unit tests 317/0,
+  `assembleDebug` and `spotlessCheck` BUILD SUCCESSFUL, `lintDebug` same 3 warnings.
+- 2026-12-17 — M10 verified by the owner with a real AI chat; `/check` passed with no fixes.

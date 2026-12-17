@@ -1,5 +1,6 @@
 package com.mycatpal.app.ui.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -8,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.mycatpal.app.aiimport.AiAssistantRoute
 import com.mycatpal.app.backup.BackupRoute
 import com.mycatpal.app.foods.FoodEditorRoute
 import com.mycatpal.app.foods.FoodEditorViewModel
@@ -30,12 +32,16 @@ private object Routes {
     const val PROFILE = "profile"
     const val HISTORY = "history"
     const val BACKUP = "backup"
+    const val AI_ASSISTANT = "ai"
+    const val REVIEW_AI_FOOD = "foods/review?${FoodEditorViewModel.AI_FOOD_ARG}={${FoodEditorViewModel.AI_FOOD_ARG}}"
 
     fun addMeal(date: LocalDate) = "meals/add/$date"
 
     fun editMeal(id: Long) = "meals/edit/$id"
 
     fun editFood(id: Long) = "foods/edit/$id"
+
+    fun reviewAiFood(foodJson: String) = "foods/review?${FoodEditorViewModel.AI_FOOD_ARG}=${Uri.encode(foodJson)}"
 }
 
 /** Key in Today's saved state for a day picked in History (ISO `yyyy-MM-dd`). */
@@ -59,7 +65,8 @@ fun AppNavHost() {
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
                     onOpenFoods = { navController.navigate(Routes.FOODS) },
                     onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                    onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                    onOpenAiAssistant = { navController.navigate(Routes.AI_ASSISTANT) }
                 ),
                 requestedDate = requested?.let(LocalDate::parse),
                 onRequestedDateShown = { entry.savedStateHandle[REQUESTED_DATE_KEY] = null }
@@ -70,6 +77,27 @@ fun AppNavHost() {
         }
         composable(Routes.BACKUP) {
             BackupRoute(onBack = backToToday)
+        }
+        composable(Routes.AI_ASSISTANT) {
+            AiAssistantRoute(
+                onBack = backToToday,
+                onReviewFood = { navController.navigate(Routes.reviewAiFood(it)) }
+            )
+        }
+        composable(
+            Routes.REVIEW_AI_FOOD,
+            arguments = listOf(
+                navArgument(FoodEditorViewModel.AI_FOOD_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                }
+            )
+        ) {
+            // After saving, show the new food in the list; Back returns to the pasted answer.
+            FoodEditorRoute(
+                onDone = { navController.navigate(Routes.FOODS) { popUpTo(Routes.TODAY) } },
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(Routes.HISTORY) {
             HistoryRoute(

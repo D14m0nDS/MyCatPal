@@ -167,4 +167,25 @@
     <string name="food_image_remove">Remove photo</string>
     <string name="food_image_failed">The photo could not be loaded. Try another one.</string>
     <string name="food_image_description">Packaging photo</string>
+
+    <!-- AI assistant -->
+    <string name="ai_title">AI assistant</string>
+    <string name="ai_disclaimer">AI answers can be wrong. Check every value against the package before saving. Your vet\'s advice always comes first.</string>
+    <string name="ai_food_title">Food from packaging</string>
+    <string name="ai_food_steps">1. Copy the prompt.\n2. Paste it into an AI chat and attach photos of the package (front and label). The AI takes the calories from the label, from official data online, or estimates them from the analytical constituents.\n3. Paste the JSON answer below and review the food.</string>
+    <string name="ai_prompt_label">Prompt (in English, for the AI)</string>
+    <string name="ai_copy_prompt">Copy prompt</string>
+    <string name="ai_prompt_clip_label">MyCatPal food prompt</string>
+    <string name="ai_answer_label">AI answer (JSON)</string>
+    <string name="ai_review_food">Review food</string>
+    <string name="ai_error_not_json">This is not a single JSON object. Paste only the JSON part of the answer. Nothing was saved.</string>
+    <string name="ai_error_schema">This JSON is not a MyCatPal food (schema must be \"mycatpal.food\"). Nothing was saved.</string>
+    <string name="ai_error_version">This food format version is not supported. Copy the prompt again and ask for a new answer. Nothing was saved.</string>
+    <string name="ai_error_fields">The JSON has missing, unknown or wrongly typed fields. Nothing was saved.</string>
+    <string name="ai_error_contradictory">The energy field does not match the unit: kcal_per_100 is for g and ml, kcal_per_piece is for piece. Nothing was saved.</string>
+    <string name="ai_error_unit">Unknown unit. It must be g, ml or piece. Nothing was saved.</string>
+    <string name="ai_error_name">The food name is missing. Nothing was saved.</string>
+    <string name="ai_error_energy">Energy value: %1$s Nothing was saved.</string>
+    <string name="ai_review_title">Review imported food</string>
+    <string name="ai_review_notice">Filled in from an AI answer. Check every field against the package, then tap Save. Nothing is saved before that.</string>
 </resources>
