@@ -3,6 +3,7 @@ package com.mycatpal.app.domain
 import com.mycatpal.app.domain.ValidationIssue.BLANK_NAME
 import com.mycatpal.app.domain.ValidationIssue.ENERGY_TOO_HIGH
 import com.mycatpal.app.domain.ValidationIssue.ENERGY_UNUSUALLY_HIGH
+import com.mycatpal.app.domain.ValidationIssue.KCAL_TOO_LARGE
 import com.mycatpal.app.domain.ValidationIssue.NOT_FINITE
 import com.mycatpal.app.domain.ValidationIssue.NOT_POSITIVE
 import org.junit.Assert.assertEquals
@@ -123,5 +124,15 @@ class FoodValidationTest {
         listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach {
             assertEquals(error(NOT_FINITE), validateAmount(it))
         }
+    }
+
+    @Test
+    fun `accepts the kcal of a normal meal`() = assertEquals(ok, validateMealKcal(42.5))
+
+    @Test
+    fun `rejects a meal whose kcal overflows`() {
+        // 85 kcal/100 g × 1e307 g overflows to Infinity although the amount itself is finite.
+        assertEquals(error(KCAL_TOO_LARGE), validateMealKcal(kcalFor(FoodUnit.G, 850.0, 1e307)))
+        assertEquals(error(KCAL_TOO_LARGE), validateMealKcal(Double.NaN))
     }
 }

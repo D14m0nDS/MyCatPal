@@ -1,53 +1,53 @@
 # MyCatPal — progress
 
 ## Current status
-- **Phase**: M11 done (AI daily target estimate), not yet committed. M10 done (254dfc7), M9 done
+- **Phase**: MVP complete. M12 done (MVP finish + install on own phone), not yet committed. M11 done (c0b9e05), M10 done (254dfc7), M9 done
   (2c7495d), M8 done (c2f2168), M7 done (8bd967f), M6 done (6915da2), M5 done (f335111), M4 done
   (723f4fc), M3 done (4d23cca), M2 done (7f70970), M1 done (8cdb9ba). Pushed to GitHub
-  `origin/main` (D14m0nDS/MyCatPal) up to 254dfc7.
-- **Next**: commit M11, then start M12 (MVP finish + install on own phone).
-- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M11):
-  - `./gradlew spotlessApply`: BUILD SUCCESSFUL
-  - `./gradlew testDebugUnitTest`: 352 passed, 0 failed (M10's 317 + TargetImportTest 16,
-    TargetPromptTest 7, ProfileRepositoryTest +3, AiAssistantViewModelTest +9)
-  - `./gradlew assembleDebug`: BUILD SUCCESSFUL; no schema change (still v3)
-  - `./gradlew lintDebug`: 0 errors, same 3 warnings (GradleDependency, NewerVersionAvailable,
-    MissingApplicationIcon)
-  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 35 passed, 0 failed
-    (CatProfileDaoTest +2 for `updateTarget`); wiped the emulator app data
-  - `./gradlew installDebug`, then by hand on the emulator (Bulgarian UI): AI assistant without a
-    profile → "save the profile first" + Open cat profile; saved name, 4.2 kg, neutered, normal →
-    back on the AI screen with the target prompt (age unknown, 4.2 kg, yes, normal, notes none);
-    typed answer 215.4 (range 190–240, three assumptions, caveat) → review card with
-    editable 215,4, range, assumptions, caveat and vet notice; Set as daily target → "Daily target
-    set to 215 kcal", Today shows target 215, profile shows source AI estimate with name, weight,
-    neutered and activity unchanged; typed 220 in the profile → source "entered by hand", saved,
-    Today shows 220.
-  - Owner's first try with a real AI answer: after "Review estimate" the button greyed out and
-    nothing seemed to happen; the review card had opened below the visible part of the screen.
-    Fixed: the review card and the saved message scroll into view when they appear
-    (`BringIntoViewRequester`). Retried on the emulator with the owner's answer (246, range
-    205–287): the card scrolls into view, accept shows "Daily target set to 246 kcal" on screen.
-    Then `spotlessCheck` BUILD SUCCESSFUL, unit tests 352/0, `lintDebug` same 3 warnings.
-  - `/check` (2026-12-17): `spotlessCheck` BUILD SUCCESSFUL; unit tests (`--rerun-tasks`) 352/0;
-    `assembleDebug` BUILD SUCCESSFUL; `lintDebug` 0 errors, same 3 warnings;
-    `connectedDebugAndroidTest` 35 passed, 0 failed (wiped the emulator app data; reinstalled).
-    Review fix: editing the target answer while a review was open kept the old estimate, so
-    "Set as daily target" would have saved it; a changed answer now closes the review (new
-    `AiAssistantViewModelTest` case, seen failing first). Then `spotlessCheck` first failed on the
-    test file (line endings after a shell edit), fixed with `spotlessApply`; after that
-    `spotlessCheck` BUILD SUCCESSFUL, unit tests 353/0, `assembleDebug` BUILD SUCCESSFUL,
-    `lintDebug` same 3 warnings.
-- **Unverified**: a real v2 → v3 upgrade on the device (covered by `MigrationTest`). The midnight
-  rollover on Today is covered only by `TodayViewModelTest`. M9: only PNG screenshots were tried;
-  a rotated camera JPEG (EXIF orientation, applied by `ImageDecoder`) and a transparent PNG (drawn
-  on white) were not tried on the device. M10: a draft and a piece food were tried only in unit
-  tests. M11: an invalid target answer and
-  the "changed by hand" hint in the review were tried only in unit tests.
-- **Known limitation** (found in M8 `/check`, not fixed): the meal editor accepts any finite
-  amount, so an absurd amount (~300 digits) gives an infinite kcal that is saved; a backup holding
-  such an entry is refused on import. Candidate for M12's empty/error-state pass (an upper amount
-  limit would need a SPEC change).
+  `origin/main` (D14m0nDS/MyCatPal) up to c0b9e05.
+- **Next**: commit M12; then the owner uses the app day to day and decides on post-MVP work (none
+  planned; SPEC §10 out-of-scope items stay out unless SPEC is changed with the owner).
+- **Done in M12**:
+  - Launcher icon: adaptive icon (`mipmap-anydpi/ic_launcher*.xml`) with a vector gradient
+    background and the cat traced from `design/app-icon/app-icon-source.webp` as foreground and
+    monochrome (themed) layer, inside the 66 dp safe zone. `MissingApplicationIcon` is gone.
+  - Error state: a finite amount whose kcal overflows (e.g. 1 followed by 308 zeros) is refused
+    in the meal editor with "This amount is too large to calculate" (`validateMealKcal`, new
+    `ValidationIssue.KCAL_TOO_LARGE`); no preview is shown for it. Closes the M8 known limitation
+    without an amount limit (no SPEC change).
+  - Empty states reviewed: Today, Foods, History, meal picker (no foods / no match) and the AI
+    target section without a profile all have texts; nothing else was missing.
+  - BG review: all 167 Bulgarian strings checked; nine texts used the formal "Вие" form
+    ("Въведете", "Изберете", ...) while the rest of the app says "ти"; changed to "ти".
+    EN-only by design: `app_name`, `amount_with_unit`.
+  - Release signing: `app/build.gradle.kts` reads the git-ignored `keystore.properties`
+    (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without it `assembleRelease` still
+    builds an unsigned APK. Template: `keystore.properties.example` (committed, no secrets).
+- **Build / tests** (2026-12-17, JDK 25, Gradle 9.9.4, M12):
+  - New tests seen failing first (compile errors: `validateMealKcal`, `KCAL_TOO_LARGE` missing).
+  - `./gradlew spotlessCheck testDebugUnitTest assembleDebug lintDebug`: BUILD SUCCESSFUL;
+    357 passed, 0 failed (FoodValidationTest +2, MealEditorViewModelTest +2); lint 0 errors,
+    2 warnings (GradleDependency, NewerVersionAvailable).
+  - `./gradlew assembleRelease` (no keystore here): BUILD SUCCESSFUL, `app-release-unsigned.apk`.
+  - 2026-12-19: the owner created the keystore (outside the repo, backed up) and
+    `keystore.properties`; `assembleRelease` BUILD SUCCESSFUL; `apksigner verify` on
+    `app-release.apk`: verifies, APK Signature Scheme v2, 1 signer (the owner's RSA 2048 key).
+    Their terminal first used JVM 8 from PATH; fixed by setting `JAVA_HOME` to Android Studio's
+    `jbr` (JDK 25).
+  - 2026-12-19: installed `app-release.apk` on the owner's phone (Samsung SM-S928B, wireless
+    debugging): `adb install -r` Success, versionName 0.1.0, versionCode 1. The owner ran the
+    full smoke checklist on the phone (2026-12-20): all 10 items passed, themed icon included.
+  - `/check` (2026-12-20): `spotlessCheck` BUILD SUCCESSFUL; `testDebugUnitTest --rerun-tasks`
+    357 passed, 0 failed; `assembleDebug` BUILD SUCCESSFUL; `lintDebug` 0 errors, 2 warnings
+    (GradleDependency, NewerVersionAvailable); `connectedDebugAndroidTest` skipped (no change in
+    `data/` or `app/schemas/`). Diff review: no issues.
+  - `./gradlew connectedDebugAndroidTest` (Medium_Phone_API_37.0): 35 passed, 0 failed.
+  - `./gradlew installDebug`: the new icon shows on the emulator home screen.
+- **Unverified**: a real v2 → v3 upgrade on a device
+  (covered by `MigrationTest`). The midnight rollover on Today is covered only by
+  `TodayViewModelTest`. M9: a rotated camera JPEG and a transparent PNG were not tried on a
+  device. M10: a draft and a piece food were tried only in unit tests. M11: an invalid target
+  answer and the "changed by hand" hint were tried only in unit tests.
 - **Emulator tip**: to type Cyrillic, keep the Windows layout on English and switch the language
   in Gboard on the emulator (Ctrl+Space), or show the on-screen keyboard (Alt+K). A Bulgarian
   Windows layout sends characters the emulator drops.
@@ -333,11 +333,33 @@ Daily real use can start after **M5**; from then on every schema change must mig
   - Tests: prompt builder with missing profile fields, parser matrix, accept leaves profile
     unchanged.
   - Emulator: accept an estimate, then edit the target by hand.
-- [ ] **M12 — MVP finish + install on own phone**
+- [x] **M12 — MVP finish + install on own phone**
   - Empty/error states pass, BG translation review, app icon from the owner's design in
     `design/app-icon/` (see its README: adaptive + monochrome layers), release build signed with a local
     keystore (kept out of git), install on the owner's phone.
   - Tests: full suite; manual smoke checklist written here.
+  - Signing: `keystore.properties` + `.jks` stay outside git; the `.jks` must be backed up (a lost
+    key means the app cannot be updated in place, only uninstalled and reinstalled).
+  - Manual smoke checklist (release build on the owner's phone, Bulgarian and English):
+    1. Fresh install: icon looks right (also with themed icons on); Today shows the empty text.
+    2. Foods: empty text; add a g food, an ml food, a piece food and a draft; search; edit;
+       energy ≥ 1000/100 g refused, unusually high asks for confirmation; add, replace and
+       remove a packaging photo.
+    3. Today: add a meal (empty picker text when no completed food exists), amount with unit,
+       kcal preview, a huge amount is refused; edit amount, change food, delete with
+       confirmation; previous/next day; future date refused.
+    4. Profile: save name, birth date, weight, neutered, activity, notes, target; Today shows
+       target and remaining/over.
+    5. History: empty text, then the logged days with totals and target difference.
+    6. Food archive: a used food cannot be deleted, archive it, it leaves the picker, old meals
+       keep it; unarchive.
+    7. AI: copy the food prompt, paste a real answer, review and save; paste garbage → inline
+       error, nothing saved. Target prompt → real answer → review → accept; profile shows AI
+       source.
+    8. Backup: export to a file, change data, import with confirmation, data back; a non-backup
+       file is refused with nothing changed.
+    9. Language: switch the per-app language EN ↔ BG; no English text left in BG.
+    10. Rotate the phone on an editor: typed values stay.
 
 ## Log
 - 2026-12-16 — Stage 1 idea review and Q&A done; `SPEC.md` created.
@@ -402,3 +424,9 @@ Daily real use can start after **M5**; from then on every schema change must mig
 - 2026-12-17 — M11: the owner tried a real AI answer and found the review opening off screen
   (fixed: it scrolls into view); `/check` passed with one review fix (stale review after editing
   the answer).
+- 2026-12-17 — M12 in progress: launcher icon from the owner's design, huge-amount kcal overflow
+  refused, BG strings unified to "ти", release signing from a git-ignored keystore.properties,
+  smoke checklist written. Checks green (357 unit, 35 instrumented, unsigned release build);
+  signed build and phone install wait for the owner's keystore.
+- 2026-12-20 — M12 done: signed release installed on the owner's phone (wireless debugging), smoke
+  checklist passed on the phone; `/check` passed. MVP complete.

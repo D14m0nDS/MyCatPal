@@ -225,6 +225,33 @@ class MealEditorViewModelTest {
     }
 
     @Test
+    fun `an amount whose kcal overflows is refused`() = runTest {
+        addFood("Wet food", FoodUnit.G, 85.0)
+        val viewModel = newMeal()
+        viewModel.onFoodSelect(viewModel.food("Wet food"))
+        viewModel.onAmountChange("1" + "0".repeat(308))
+
+        viewModel.onSave()
+
+        assertEquals(ValidationIssue.KCAL_TOO_LARGE, viewModel.uiState.value.amountError)
+        assertNull(viewModel.uiState.value.previewKcal)
+        assertTrue(mealDao.entries.value.isEmpty())
+    }
+
+    @Test
+    fun `editing an amount so its kcal overflows is refused`() = runTest {
+        addFood("Wet food", FoodUnit.G, 85.0)
+        val id = logged("Wet food", 50.0)
+        val viewModel = editMeal(id)
+        viewModel.onAmountChange("1" + "0".repeat(308))
+
+        viewModel.onSave()
+
+        assertEquals(ValidationIssue.KCAL_TOO_LARGE, viewModel.uiState.value.amountError)
+        assertEquals(50.0, mealDao.entries.value.single().amount, 0.0)
+    }
+
+    @Test
     fun `a future date is refused`() = runTest {
         addFood("Wet food", FoodUnit.G, 85.0)
         val viewModel = newMeal()

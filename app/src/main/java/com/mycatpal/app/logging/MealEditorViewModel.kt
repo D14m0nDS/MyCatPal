@@ -23,6 +23,7 @@ import com.mycatpal.app.domain.pickerOrder
 import com.mycatpal.app.domain.searchFoods
 import com.mycatpal.app.domain.validateAmount
 import com.mycatpal.app.domain.validateLogDate
+import com.mycatpal.app.domain.validateMealKcal
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -175,7 +176,9 @@ class MealEditorViewModel(
         val foodError = if (state.showsPicker && food == null) ValidationIssue.FOOD_REQUIRED else null
         val amountError = when (amount) {
             null -> ValidationIssue.NOT_A_NUMBER
+
             else -> (validateAmount(amount) as? ValidationResult.Error)?.issue
+                ?: state.entryKcal(amount)?.let { (validateMealKcal(it) as? ValidationResult.Error)?.issue }
         }
         val dateError = (validateLogDate(state.date, today()) as? ValidationResult.Error)?.issue
         if (foodError != null || amount == null || amountError != null || dateError != null) {
@@ -225,16 +228,20 @@ class MealEditorViewModel(
 
     private fun MealEditorUiState.withPreview(): MealEditorUiState {
         val amount = parseDecimalInput(amount)?.takeIf { validateAmount(it) == ValidationResult.Ok }
+        // An overflowing kcal is not shown; Save reports it.
+        return copy(previewKcal = amount?.let { entryKcal(it) }?.takeIf { validateMealKcal(it) == ValidationResult.Ok })
+    }
+
+    /** kcal the entry would get for [amount], the same way the repository computes it; null without a food. */
+    private fun MealEditorUiState.entryKcal(amount: Double): Double? {
         val food = selectedFood
         val density = food?.energyKcal
         val entry = entry
-        val preview = when {
-            amount == null -> null
+        return when {
             food != null && density != null -> kcalFor(food.unit, density, amount)
             !showsPicker && entry != null -> amountEditKcal(entry, amount)
             else -> null
         }
-        return copy(previewKcal = preview)
     }
 
     companion object {

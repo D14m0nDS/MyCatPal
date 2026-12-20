@@ -16,7 +16,7 @@
     <!-- Add meal -->
     <string name="add_meal_title">Ново хранене</string>
     <string name="add_meal_food">Храна</string>
-    <string name="add_meal_no_foods">Няма храни за записване. Първо добавете храна с калории в „Храни“.</string>
+    <string name="add_meal_no_foods">Няма храни за записване. Първо добави храна с калории в „Храни“.</string>
     <string name="add_meal_amount">Количество</string>
     <string name="add_meal_amount_in_unit">Количество (%1$s)</string>
     <string name="add_meal_date">Дата</string>
@@ -29,7 +29,7 @@
     <!-- Foods list -->
     <string name="foods_title">Храни</string>
     <string name="foods_add">Добави храна</string>
-    <string name="foods_empty">Няма храни за показване. Добавете храна от етикета на опаковката.</string>
+    <string name="foods_empty">Няма храни за показване. Добави храна от етикета на опаковката.</string>
     <string name="foods_show_archived">Покажи архивираните</string>
     <string name="food_archived_badge">Архивирана</string>
     <string name="food_draft_badge">Чернова</string>
@@ -45,13 +45,13 @@
     <string name="add_food_energy_g">ккал на 100 г</string>
     <string name="add_food_energy_ml">ккал на 100 мл</string>
     <string name="add_food_energy_piece">ккал на брой</string>
-    <string name="add_food_energy_hint">Оставете празно, за да запазите като чернова.</string>
+    <string name="add_food_energy_hint">Остави празно, за да я запазиш като чернова.</string>
     <string name="add_food_notes">Бележки (по избор)</string>
     <string name="add_food_save">Запази</string>
 
     <!-- Edit food -->
     <string name="edit_food_title">Редакция на храна</string>
-    <string name="edit_food_unit_hint">Смяната на мерната единица не преизчислява калориите. Въведете стойността от етикета за новата единица.</string>
+    <string name="edit_food_unit_hint">Смяната на мерната единица не преизчислява калориите. Въведи стойността от етикета за новата единица.</string>
     <string name="food_archived_notice">Тази храна е архивирана: остава в старите записи, но не може да се избира за нови хранения.</string>
     <string name="food_archive">Архивирай</string>
     <string name="food_unarchive">Върни от архива</string>
@@ -61,12 +61,13 @@
     <string name="dialog_cancel">Отказ</string>
 
     <!-- Validation -->
-    <string name="error_name_blank">Въведете име.</string>
-    <string name="error_not_a_number">Въведете число, напр. 350 или 12,5.</string>
+    <string name="error_name_blank">Въведи име.</string>
+    <string name="error_not_a_number">Въведи число, напр. 350 или 12,5.</string>
     <string name="error_not_positive">Трябва да е повече от 0.</string>
     <string name="error_future_date">Не може да се записва хранене за бъдеща дата.</string>
-    <string name="error_food_required">Изберете храна.</string>
-    <string name="error_energy_too_high">%1$s или повече не се приема. Проверете етикета.</string>
+    <string name="error_food_required">Избери храна.</string>
+    <string name="error_kcal_too_large">Количеството е твърде голямо за изчисление. Провери числото.</string>
+    <string name="error_energy_too_high">%1$s или повече не се приема. Провери етикета.</string>
     <string name="warning_energy_unusually_high">%1$s или повече е необичайно много. Вярна ли е стойността от етикета?</string>
     <string name="warning_energy_title">Необичайно висока енергия</string>
     <string name="warning_confirm">Запази въпреки това</string>

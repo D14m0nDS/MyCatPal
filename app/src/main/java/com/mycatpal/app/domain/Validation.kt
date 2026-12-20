@@ -17,7 +17,10 @@ enum class ValidationIssue {
     FUTURE_DATE,
 
     /** No food picked for a meal. */
-    FOOD_REQUIRED
+    FOOD_REQUIRED,
+
+    /** A finite amount whose kcal overflows (e.g. hundreds of digits). */
+    KCAL_TOO_LARGE
 }
 
 sealed interface ValidationResult {
@@ -61,6 +64,10 @@ fun validateFoodEnergy(unit: FoodUnit, energyKcal: Double?): ValidationResult {
 /** SPEC §6: amounts must be finite and > 0. */
 fun validateAmount(amount: Double): ValidationResult =
     positiveFiniteIssue(amount)?.let { ValidationResult.Error(it) } ?: ValidationResult.Ok
+
+/** SPEC §6: all numbers are finite, so the kcal a meal amount gives must be finite too. */
+fun validateMealKcal(kcal: Double): ValidationResult =
+    if (kcal.isFinite()) ValidationResult.Ok else ValidationResult.Error(ValidationIssue.KCAL_TOO_LARGE)
 
 /** The cat's name is required (SPEC §4): non-blank after trimming. */
 fun validateCatName(name: String): ValidationResult =

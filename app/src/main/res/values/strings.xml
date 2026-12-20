@@ -68,6 +68,7 @@
     <string name="error_not_positive">Must be greater than 0.</string>
     <string name="error_future_date">Meals cannot be logged for a future date.</string>
     <string name="error_food_required">Pick a food.</string>
+    <string name="error_kcal_too_large">This amount is too large to calculate. Check the number.</string>
     <string name="error_energy_too_high">%1$s or more is not accepted. Check the label.</string>
     <string name="warning_energy_unusually_high">%1$s or more is unusually high. Is the label value correct?</string>
     <string name="warning_energy_title">Unusually high energy</string>
